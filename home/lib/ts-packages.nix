@@ -1,9 +1,8 @@
 # The TypeScript/web language servers and formatters, in one place.
 #
-# Both the Neovim module and the Zed module consume this list, so a new language
-# server is added once here instead of drifting between two lists. Neither editor
-# is allowed to download its own servers: Mason is disabled in Neovim, and Zed's
-# settings point at these binaries explicitly (see home/modules/zed.nix). Servers
+# Consumed by the Zed module (Neovim is stock and has no language servers). Zed
+# is not allowed to download its own servers: its settings point at these
+# binaries explicitly (see home/modules/zed.nix). Servers
 # fetched at runtime are dynamically linked against an FHS layout that does not
 # exist on NixOS, so they would fail to start.
 #

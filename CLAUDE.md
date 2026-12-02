@@ -70,7 +70,7 @@ home/
     desktop-xps13.nix    xps13's host dotfiles (dotfiles/hosts/xps13/) + brightnessctl
     services.nix       cliphist, udiskie, blueman-applet, polkit-gnome + the
                        hand-written bt-autoconnect unit
-    neovim.nix         lean hand-rolled Neovim: quick editor + Markdown (no IDE)
+    neovim.nix         stock Neovim, no config: the TTY fallback editor
     zed.nix            Zed — the primary editor. Nix-pinned node + LSP binaries
     claude.nix         symlinks claude/ (skills, settings, workspace rules) into place
     dev.nix            baseline dev toolchain (node, pnpm, tsc, psql, httpie)
@@ -134,13 +134,9 @@ keyboards/             QMK keymap backups — not applied by Nix, see below
   downloader fetches dynamically linked binaries that have no `ld.so` to link
   against on NixOS: they fail, sometimes silently, and you get an editor with no
   types. Every LSP comes from Nix. See "Development" below.
-- **Neovim is deliberately minimal** — no distribution (LazyVim is gone), no
-  completion engine, no coding LSPs, no plugin manager. It is a fast quick-editor
-  and a Markdown editor, nothing more. All plugins come from `pkgs.vimPlugins`
-  and Treesitter grammars are compiled by Nix, so there is no lazy.nvim, no Mason,
-  and no lock file. Its one LSP is `marksman` for Markdown; completion is on
-  demand (`<C-x><C-o>`), never as-you-type. Config is a single `initLua`
-  in `neovim.nix`.
+- **Neovim is stock** — no plugins, no `init.lua`, no language servers; just
+  the upstream defaults plus the `vi`/`vim`/`vimdiff` aliases. It is the TTY
+  fallback editor, not a project.
 - Theming is Catppuccin **Macchiato, Blue accent**, dark. Palette hexes are
   duplicated in `theme.nix` (Qt colors), `shell.nix` (starship), and the waybar/
   kitty/wofi dotfiles — a color change touches several files.
@@ -162,8 +158,11 @@ keyboards/             QMK keymap backups — not applied by Nix, see below
 
 ## Development
 
-TypeScript, fullstack. **Zed** is the primary editor; Neovim stays as `$EDITOR`
-and for quick edits. VSCode and Cursor were deliberately removed.
+TypeScript, fullstack. **Zed** is the primary editor and, on main-pc, `$EDITOR`/
+`$VISUAL` (an `editor` wrapper in `zed.nix`: `zeditor --wait` when
+`WAYLAND_DISPLAY`/`DISPLAY` is set, nvim on a bare TTY); stock Neovim is
+`$EDITOR` outright on xps13, which has no Zed. VSCode and Cursor were
+deliberately removed.
 
 **Adding a language server** — one place: `home/lib/ts-packages.nix`. `zed.nix`
 imports that list, so the package lands on Zed's PATH. Then wire it up:
@@ -171,8 +170,7 @@ imports that list, so the package lands on Zed's PATH. Then wire it up:
 - Zed → an `lsp.<name>.binary` entry in `zed.nix` with **both `path` and
   `arguments`**.
 
-Neovim intentionally does not consume this list — it carries only `marksman`
-(declared directly in `neovim.nix`). Coding language servers live in Zed.
+Neovim is stock and has no language servers; they all live in Zed.
 
 **Setting `binary.path` in Zed discards the adapter's default arguments.** You
 must supply them yourself. Anything built on `vscode-languageserver` (vtsls,

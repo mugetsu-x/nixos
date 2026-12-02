@@ -1,14 +1,30 @@
-{ pkgs, pkgs-unstable, ... }:
+{
+  config,
+  pkgs,
+  pkgs-unstable,
+  ...
+}:
 
 let
-  # Shared with Neovim — add a language server there, not here.
+  # $EDITOR/$VISUAL. Decided per call, not at login: a shell's environment is
+  # fixed when it starts, but what matters is whether *this* invocation can
+  # reach a compositor. Graphical session → Zed; bare TTY → Neovim in place.
+  # Store paths, not bare names, so it still resolves under sudoedit's PATH.
+  editor = pkgs.writeShellScript "editor" ''
+    if [ -n "''${WAYLAND_DISPLAY-}" ] || [ -n "''${DISPLAY-}" ]; then
+      exec ${config.programs.zed-editor.package}/bin/zeditor --wait "$@"
+    fi
+    exec ${config.programs.neovim.finalPackage}/bin/nvim "$@"
+  '';
+
+  # The language-server list — add a server there, not here.
   tsPackages = import ../lib/ts-packages.nix pkgs;
 
   # Zed's default behaviour is to download Node and its language servers itself.
   # Those are dynamically linked against an FHS layout that does not exist on
   # NixOS, so they either fail to start or fail silently, leaving you with an
   # editor that has no types. Every binary below is therefore pinned to the Nix
-  # store. This is the same reason Mason is disabled in the Neovim config.
+  # store.
   node = "${pkgs.nodejs_22}/bin/node";
   npm = "${pkgs.nodejs_22}/bin/npm";
 
@@ -155,5 +171,17 @@ in
       # provider and model there; nothing here touches credentials.
       agent.enabled = true;
     };
+  };
+
+  # Zed is $EDITOR/$VISUAL wherever it is installed (main-pc; xps13 has no Zed
+  # and keeps nvim), falling back to nvim without a display — see `editor`
+  # above. `--wait` blocks until the tab is closed — without it `git commit`
+  # and sudoedit see the editor exit at once and read back an untouched file.
+  # Neovim's defaultEditor would set both to nvim at the same priority and
+  # collide, so it is switched off here.
+  programs.neovim.defaultEditor = false;
+  home.sessionVariables = {
+    EDITOR = "${editor}";
+    VISUAL = "${editor}";
   };
 }

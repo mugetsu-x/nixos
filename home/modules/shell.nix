@@ -12,7 +12,7 @@
       nixhome = "cd ~/nixos-config";
 
       # Editors
-      svi = "sudo -e"; # sudoedit → uses $EDITOR (nvim)
+      svi = "sudo -e"; # sudoedit → uses $EDITOR (Zed on main-pc, nvim on xps13)
       nvi = "nvim"; # same behavior as vi
 
       # Tools
@@ -26,11 +26,6 @@
       enshrouded-down = "ssh root@192.168.0.73 systemctl stop podman-enshrouded";
       enshrouded-status = "ssh root@192.168.0.73 systemctl is-active podman-enshrouded";
     };
-
-    # initExtra is deprecated → use initContent
-    initContent = ''
-      export EDITOR=nvim
-    '';
   };
 
   programs.starship = {
