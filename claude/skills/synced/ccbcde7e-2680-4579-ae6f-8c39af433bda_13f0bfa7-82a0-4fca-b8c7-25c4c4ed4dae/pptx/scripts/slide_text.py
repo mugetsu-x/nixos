@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import zipfile
+from pathlib import Path
 
 try:
     from pptx.package import Package
@@ -19,6 +20,9 @@ except ImportError as e:
 _SECOND_TRY = "--second-try"
 _NO_PPTX = 97
 _STARTED_BY_THIS_SCRIPT = "STARTED_BY_SLIDE_TEXT"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from office.symbol_fonts import SYMBOL_FONT, as_drawn
 
 
 def _position(shape):
@@ -32,6 +36,32 @@ def _one_line(text) -> str:
     return " ".join(str(text).split())
 
 
+_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_VISIBLE = re.compile(r"[\S\xa0](.*[\S\xa0])?")
+
+
+def _symbol_font(text, slot: str) -> str:
+    font = text.getparent().find(f"{_A}rPr/{_A}{slot}")
+    name = "" if font is None else font.get("typeface", "")
+    return name if SYMBOL_FONT.fullmatch(name) else ""
+
+
+def _show_symbol_fonts(element) -> None:
+    for text in element.iter(_A + "t"):
+        latin, sym = _symbol_font(text, "latin"), _symbol_font(text, "sym")
+        if not text.text or not (latin or sym):
+            continue
+        split = sym and sym.lower() != latin.lower()
+        pieces = re.split("([\uf000-\uf0ff]+)", text.text) if split else [text.text]
+        for number, piece in enumerate(pieces):
+            font = sym if number % 2 else latin
+            if font:
+                pieces[number] = _VISIBLE.sub(lambda m: as_drawn(m[0], font), piece)
+        text.text = "".join(pieces)
+        for properties in text.getparent().findall(_A + "rPr"):
+            text.getparent().remove(properties)
+
+
 def _table(rows) -> list[str]:
     lines = ["| " + " | ".join(_one_line(c).replace("|", "\\|") for c in r) + " |" for r in rows]
     if lines:
@@ -43,6 +73,7 @@ def _chart(chart) -> list[str]:
     heading = "### Chart"
     try:
         if chart.has_title and chart.chart_title.has_text_frame:
+            _show_symbol_fonts(chart.chart_title.text_frame._txBody)
             heading += ": " + _one_line(chart.chart_title.text_frame.text)
         categories = [c.label for c in chart.plots[0].categories]
         series = [(s.name, list(s.values)) for s in chart.series]
@@ -54,7 +85,11 @@ def _chart(chart) -> list[str]:
     rows = [["Category", *(name for name, _ in series)]]
     for i, category in enumerate(categories):
         rows.append([category, *(v[i] if i < len(v) else "" for _, v in series)])
-    return [heading, "", *_table(rows)]
+    lines = [heading, "", *_table(rows)]
+    fonts = chart._chartSpace.iterfind(f".//{_A}defRPr/*")
+    if any(SYMBOL_FONT.fullmatch(font.get("typeface", "")) for font in fonts):
+        lines += ["", "[chart uses a symbol font, so text may differ: render the slide to see it]"]
+    return lines
 
 
 def _shape(shape) -> list[str]:
@@ -102,10 +137,12 @@ def _shapes(shapes) -> list[str]:
 
 
 def slide_text(slide, number: int) -> str:
+    _show_symbol_fonts(slide._element)
     lines = [f"<!-- Slide number: {number} -->", *_shapes(slide.shapes)]
     try:
         notes = slide.notes_slide.notes_text_frame if slide.has_notes_slide else None
         if notes is not None and notes.text.strip():
+            _show_symbol_fonts(notes._txBody)
             lines += ["", "### Notes:", notes.text.replace("\v", "\n")]
     except Exception as e:
         lines += ["", f"[notes not readable ({type(e).__name__})]"]
@@ -183,7 +220,7 @@ def main() -> None:
         sys.exit(f"Error: cannot read {path}: {e}")
     if deck is None:
         sys.exit(f"Error: {path} is not a .pptx, .pptm, .potx or .ppsx file")
-    sys.stdout.reconfigure(errors="replace")
+    sys.stdout.reconfigure(errors="backslashreplace")
     try:
         blocks = [slide_text(s, n) for n, s in enumerate(deck.slides, 1)]
         print("\n\n".join(blocks) or "[no slides; layouts and masters are not printed]", flush=True)
