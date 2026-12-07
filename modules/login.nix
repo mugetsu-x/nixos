@@ -57,7 +57,7 @@
   # exit on argparse before Hyprland starts, and autologin silently falls
   # through to ReGreet.
   services.greetd.settings.initial_session = {
-    user = "rennsemml";
+    user = config.local.user;
     command = "${lib.getExe config.programs.uwsm.package} start -e -D Hyprland hyprland.desktop";
   };
 }

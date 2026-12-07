@@ -11,7 +11,7 @@
     nerd-fonts.jetbrains-mono
   ];
 
-  users.users.rennsemml.extraGroups = [ "networkmanager" ];
+  users.users.${config.local.user}.extraGroups = [ "networkmanager" ];
 
   programs.dconf.enable = true;
 
@@ -21,8 +21,12 @@
     enable = true;
     powerOnBoot = true;
     settings = {
-      General = { Experimental = true; };
-      Policy = { AutoEnable = true; };
+      General = {
+        Experimental = true;
+      };
+      Policy = {
+        AutoEnable = true;
+      };
     };
   };
 

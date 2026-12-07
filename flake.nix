@@ -27,6 +27,12 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Declarative partitioning. precision's disk layout is written in Nix
+    # (hosts/precision-disk.nix), so a reinstall is one nixos-anywhere run.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -38,6 +44,7 @@
       nix-claude-code,
       nix-index-database,
       sops-nix,
+      disko,
       ...
     }:
     let
@@ -78,6 +85,13 @@
         xps13 = mkHost "xps13" [
           home-manager.nixosModules.home-manager
           nix-index-database.nixosModules.nix-index
+        ];
+        # Work laptop (Dell Precision 7680): xps13's desktop, disko-partitioned.
+        # The base for the hardening demo; see TODO.md section 7.
+        precision = mkHost "precision" [
+          home-manager.nixosModules.home-manager
+          nix-index-database.nixosModules.nix-index
+          disko.nixosModules.disko
         ];
       };
     };

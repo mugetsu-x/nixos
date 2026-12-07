@@ -275,3 +275,39 @@ Still open:
   laptop spends time on untrusted networks (firewall it to the LAN, or Tailscale).
 - No sops secrets on this host yet. When one is needed: derive its age key from
   `/etc/ssh/ssh_host_ed25519_key.pub` with `ssh-to-age`, as for home-server.
+
+## 7. Work laptop #2 — `precision`, the hardening demo
+
+Started 2026-12-04. Dell Precision 7680, owned by work, full rights. Goal: show
+internal IT that a NixOS laptop, managed by the company from its own repo, can
+meet their security policies, so developers can run NixOS.
+
+**Step 1, base install: done 2026-12-07.** xps13's desktop plus Zed, on a
+disko-declared disk (`hosts/precision-disk.nix`: ESP + LUKS2 → LVM → RAM-sized
+swap for hibernation + btrfs root), systemd initrd, fwupd, bolt. The work account
+is `local.user` (option in `modules/base.nix`, default `rennsemml`). Installed
+from main-pc with nixos-anywhere (the passphrase goes in with
+`--disk-encryption-keys /tmp/disk.key <file>`; the account has no password until
+`passwd wparigger` is run as root, and hypridle locks the screen before that).
+
+Checked over SSH after first boot: no failed units, Hyprland on the Intel GPU,
+NVIDIA suspended when idle, LUKS2 with argon2id, swap and resume device, Wi-Fi
+scan, Bluetooth, sound card and camera detected.
+
+Still open:
+
+- TPM switched back on in the BIOS 2026-12-07 (Walter); not yet confirmed from Linux.
+- No checkout at `~/nixos-config` yet, so `nixre` and the Claude Code links do not
+  work there.
+- Walter's hands-on round the same day (lid, sound, call, monitor, hibernation) found
+  no problems; hibernation not yet confirmed in the journal.
+
+**Repo rule.** Lives in this public repo only while it is generic. Before the
+first company-specific item (VPN, internal CA, domains, EDR/agent, mapping to
+their policy IDs), split it into a private repo IT could own.
+
+**Then: hardening, one module at a time.** Get IT's actual policy list first and
+map each item to a module; candidates until then: Secure Boot (lanzaboote), TPM2
+LUKS unlock + PIN, no autologin, screen-lock policy, firewall, sshd off or
+narrowed, USBGuard/Thunderbolt policy, auditd, kernel hardening, automatic
+updates from the repo, Entra ID/LDAP login.

@@ -1,10 +1,10 @@
-{ ... }: {
+{ config, ... }: {
   # nh wraps nixos-rebuild and shows a diff of what is about to change before it
   # switches. NH_FLAKE points at this repo, so `nh os switch` works from any
   # directory, with no --flake argument.
   programs.nh = {
     enable = true;
-    flake = "/home/rennsemml/nixos-config";
+    flake = "${config.users.users.${config.local.user}.home}/nixos-config";
 
     # nh.clean stays off on purpose: nix.gc in common.nix already collects
     # garbage weekly, and enabling both makes nh warn about the conflict.

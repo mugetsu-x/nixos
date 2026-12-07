@@ -1,11 +1,13 @@
 # nixos-config
 
-Flake-based NixOS config for three hosts and one user (`rennsemml`). `main-pc` is
+Flake-based NixOS config for four hosts and one user (`rennsemml`; `wparigger` on precision). `main-pc` is
 the desktop: Hyprland on Wayland, NVIDIA, Catppuccin Macchiato Blue everywhere.
 `home-server` is a headless ThinkBook that runs the NAS-side services (plan in
 `nas/`; install + deploy in `nas/build/issues/06-home-server-host.md`). `xps13` is
 the work laptop (Dell XPS 13 9333): main-pc's desktop without NVIDIA, gaming,
-Docker and Zed, on a LUKS-encrypted disk.
+Docker and Zed, on a LUKS-encrypted disk. `precision` is the second work laptop
+(Dell Precision 7680, Intel + NVIDIA) and the base for a hardening demo to the
+company's IT: TODO.md section 7, including when it must leave this public repo.
 
 Remote: `git@github.com:mugetsu-x/nixos.git`. CI runs `nix flake check --no-build`
 on every push (`.github/workflows/check.yml`).
@@ -29,25 +31,29 @@ Both aliases are defined in `home/modules/shell.nix`, not in a shell rc file.
 
 Channel: nixpkgs `nixos-26.05`, home-manager `release-26.05` (pinned to follow
 nixpkgs). On main-pc `system.stateVersion` and `home.stateVersion` are both
-`25.05`; home-server and xps13 are `26.05` (installed fresh). Do not bump any of these to
+`25.05`; home-server, xps13 and precision are `26.05` (installed fresh). Do not bump any of these to
 "update": they are compatibility markers.
 
 ## Layout
 
 ```
-flake.nix              inputs + nixosConfigurations (main-pc, home-server, xps13) via mkHost
+flake.nix              inputs + nixosConfigurations (main-pc, home-server, xps13, precision) via mkHost
 hosts/main-pc.nix      host entrypoint: imports modules/, wires home-manager
 hosts/home-server.nix  headless server entrypoint: base.nix + modules/server/
 hosts/home-server-hardware.nix  its filesystems (by label) + kernel modules
 hosts/xps13.nix        work laptop entrypoint: the desktop modules + laptop.nix + sshd
 hosts/xps13-hardware.nix  its LUKS volume, filesystems (by label), Intel bits
+hosts/precision.nix    work laptop #2 entrypoint: xps13's modules + fwupd, bolt; sets local.user
+hosts/precision-hardware.nix  kernel modules, Intel + NVIDIA PRIME offload
+hosts/precision-disk.nix  its whole disk layout (disko): LUKS2 -> LVM -> swap + btrfs
 modules/               system-level (NixOS options)
   hardware.nix         disk UUIDs, kernel modules — machine-specific, rarely touched
   nvidia.nix           nvidia open driver + Wayland env vars
-  hyprland.nix         the Hyprland session + portals, shared by main-pc and xps13
-  laptop.nix           xps13 only: power profiles, thermald, upower, zram, fstrim
+  hyprland.nix         the Hyprland session + portals, shared by every desktop host
+  laptop.nix           xps13, precision: power profiles, thermald, upower, zram, fstrim
   base.nix             shared by every host: bootloader, nix/gc, locale, keyboard, user
-  common.nix           desktop layer (main-pc, xps13): NetworkManager, audio, bluetooth, fonts
+                       (`local.user` names the account; never hardcode it in shared modules)
+  common.nix           desktop layer (main-pc, xps13, precision): NetworkManager, audio, bluetooth, fonts
   login.nix            greetd + regreet greeter, UWSM-managed Hyprland session
   gaming.nix           steam (+ GE-Proton), gamemode, gamescope
   secrets.nix          sops-nix: machine age key, declared secrets (see below)
@@ -61,6 +67,7 @@ modules/               system-level (NixOS options)
 home/
   rennsemml.nix        home-manager entrypoint for main-pc: imports home/modules/
   xps13.nix            home-manager entrypoint for xps13 (no gaming, no Zed)
+  precision.nix        home-manager entrypoint for precision (xps13's set + Zed)
   modules/             user-level (home-manager options)
     packages.nix       home.packages — the big app/CLI list
     shell.nix          zsh (aliases live here) + starship prompt
@@ -68,6 +75,7 @@ home/
                        hyprlock, hypridle
     desktop-main-pc.nix  main-pc's host dotfiles (dotfiles/hosts/main-pc/) + mpvpaper
     desktop-xps13.nix    xps13's host dotfiles (dotfiles/hosts/xps13/) + brightnessctl
+    desktop-precision.nix  precision's host dotfiles (dotfiles/hosts/precision/) + brightnessctl
     services.nix       cliphist, udiskie, blueman-applet, polkit-gnome + the
                        hand-written bt-autoconnect unit
     neovim.nix         stock Neovim, no config: the TTY fallback editor
