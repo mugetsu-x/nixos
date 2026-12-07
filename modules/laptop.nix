@@ -13,7 +13,8 @@
 
   # Battery state over D-Bus. With no disk swap there is nothing to hibernate
   # to, so the default critical action (HybridSleep) cannot work; power off
-  # cleanly at 5 % instead of dying mid-write.
+  # cleanly at 5 % instead of dying mid-write. precision has disk swap and
+  # hibernates instead (hibernate.nix).
   services.upower = {
     enable = true;
     percentageLow = 20;
@@ -26,7 +27,7 @@
   # and the power-off above never fires. Same fix as on home-server.
   systemd.services.upower.wantedBy = [ "multi-user.target" ];
 
-  # Compressed swap in RAM. The only swap there is: it absorbs memory peaks
+  # Compressed swap in RAM. On xps13 the only swap there is: it absorbs memory peaks
   # (Teams + Figma) without a swap partition inside the LUKS volume.
   zramSwap.enable = true;
 

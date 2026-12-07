@@ -294,23 +294,28 @@ Checked over SSH after first boot: no failed units, Hyprland on the Intel GPU,
 NVIDIA suspended when idle, LUKS2 with argon2id, swap and resume device, Wi-Fi
 scan, Bluetooth, sound card and camera detected.
 
-Still open:
-
-- No checkout at `~/nixos-config` yet, so `nixre` and the Claude Code links do not
-  work there.
-- Walter's hands-on round the same day found no problems, and the journal shows a
-  good suspend/resume. Hibernation has not been run yet.
+Walter's hands-on round the same day found no problems. The laptop has its own checkout
+at `~/nixos-config`.
 
 **Step 2, Secure Boot: done 2026-12-07** (`modules/secure-boot.nix`). Own keys next to
 Dell's and Microsoft's, deployed mode, dbx kept. TPM 2.0 cleared and fully on (the
 Dell BIOS has separate "Key Storage" and "Attestation" switches; with them off,
 systemd-tpm2-setup fails with 0x185). `fwupdmgr security` passes all of HSI-1 and is a
-good page to show IT. For HSI-2 it only wants BIOS downgrades disallowed in the BIOS.
+good page to show IT. With "Allow BIOS Downgrade" off in the BIOS it reports HSI-4, the
+top level. What stays red is the kernel: tainted (most likely the NVIDIA module), and no
+lockdown, which nixpkgs does not compile in and which would block hibernation and
+unsigned modules.
 
 **Step 3, TPM2 + PIN unlock and no autologin: done 2026-12-07** (`hosts/precision.nix`,
 with the enrolment commands; `local.autologin` in `modules/login.nix`). Bound to PCR 7,
 plus a recovery key: what IT would escrow, like BitLocker's. The typed login password
-now also unlocks the keyring.
+now also unlocks the keyring. The install passphrase is wiped: the LUKS slots
+are recovery key and TPM only.
+
+**Step 4, sleep ends in hibernation: done 2026-12-07** (`modules/hibernate.nix`). Lid or
+sleep key suspends, after 30 minutes it hibernates and the PIN is needed again. Tested
+with a 1-minute delay on battery. Not tested: hibernating at 5 % battery. An idle laptop
+with the lid open only locks, it never sleeps; decide with IT's policy.
 
 **Repo rule.** Lives in this public repo only while it is generic. Before the
 first company-specific item (VPN, internal CA, domains, EDR/agent, mapping to

@@ -55,6 +55,7 @@ modules/               system-level (NixOS options)
                        (`local.user` names the account; never hardcode it in shared modules)
   common.nix           desktop layer (main-pc, xps13, precision): NetworkManager, audio, bluetooth, fonts
   secure-boot.nix      precision only: lanzaboote, own Secure Boot keys (setup steps in the file)
+  hibernate.nix        precision only: suspend, then hibernate after 30 min (PIN again)
   login.nix            greetd + regreet greeter, UWSM-managed Hyprland session
   gaming.nix           steam (+ GE-Proton), gamemode, gamescope
   secrets.nix          sops-nix: machine age key, declared secrets (see below)
