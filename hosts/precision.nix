@@ -32,10 +32,22 @@ in
   # The work account, not rennsemml. See local.user in modules/base.nix.
   local.user = "wparigger";
 
-  # systemd in stage 1. It is what can later unlock LUKS from the TPM
-  # (systemd-cryptenroll) and measure the boot; until then it asks for the
-  # passphrase like the scripted initrd does.
+  # Disk unlock with the TPM and a PIN (systemd in stage 1 does it). The TPM
+  # releases the key only for the right PIN, on this machine, with Secure Boot
+  # in its enrolled state (PCR 7), and it rate-limits guessing. Without a TPM
+  # slot, or after several wrong PINs, it asks for a passphrase or the recovery
+  # key instead. Enrolled by hand, once per install:
+  #   D=/dev/disk/by-partlabel/disk-main-crypted
+  #   systemd-cryptenroll --recovery-key $D
+  #   systemd-cryptenroll --tpm2-device=auto --tpm2-with-pin=yes --tpm2-pcrs=7 $D
+  # Changing the Secure Boot keys or dbx changes PCR 7: unlock with the recovery
+  # key, then run the last line again with `--wipe-slot=tpm2` added.
   boot.initrd.systemd.enable = true;
+  boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];
+
+  # Two separate questions at boot: the PIN unlocks the machine, the password
+  # identifies the person.
+  local.autologin = false;
 
   # Key-only SSH from main-pc, as on xps13: for installing (nixos-anywhere)
   # and helping from there. To be narrowed or removed by the hardening work.

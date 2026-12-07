@@ -307,8 +307,10 @@ Dell BIOS has separate "Key Storage" and "Attestation" switches; with them off,
 systemd-tpm2-setup fails with 0x185). `fwupdmgr security` passes all of HSI-1 and is a
 good page to show IT. For HSI-2 it only wants BIOS downgrades disallowed in the BIOS.
 
-**Next:** LUKS unlock with TPM2 + PIN, plus a recovery key (what IT would escrow, like
-BitLocker's); then no autologin.
+**Step 3, TPM2 + PIN unlock and no autologin: done 2026-12-07** (`hosts/precision.nix`,
+with the enrolment commands; `local.autologin` in `modules/login.nix`). Bound to PCR 7,
+plus a recovery key: what IT would escrow, like BitLocker's. The typed login password
+now also unlocks the keyring.
 
 **Repo rule.** Lives in this public repo only while it is generic. Before the
 first company-specific item (VPN, internal CA, domains, EDR/agent, mapping to
