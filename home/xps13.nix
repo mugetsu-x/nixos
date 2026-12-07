@@ -26,5 +26,6 @@
     ./modules/dev.nix
     ./modules/azure.nix
     ./modules/claude.nix
+    ./modules/brain.nix
   ];
 }

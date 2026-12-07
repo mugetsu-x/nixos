@@ -83,6 +83,8 @@ home/
     neovim.nix         stock Neovim, no config: the TTY fallback editor
     zed.nix            Zed — the primary editor. Nix-pinned node + LSP binaries
     claude.nix         symlinks claude/ (skills, settings, workspace rules) into place
+    brain.nix          Obsidian + `brain-inbox` (timer) for the ~/brain vault, a separate
+                       private repo (mugetsu-x/brain); its rules are in ~/brain/CLAUDE.md
     dev.nix            baseline dev toolchain (node, pnpm, tsc, psql, httpie)
     chrome.nix         google-chrome + Wayland .desktop override + default browser
     swayimg.nix        image viewer + the image/* mime defaults (see below)

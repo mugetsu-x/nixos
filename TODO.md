@@ -325,3 +325,21 @@ their policy IDs), split it into a private repo IT could own.
 map each item to a module; candidates until then: screen-lock policy, firewall, sshd off or
 narrowed, USBGuard/Thunderbolt policy, auditd, kernel hardening, automatic
 updates from the repo, Entra ID/LDAP login.
+
+## 8. The brain — AI support structure
+
+Decided 2026-12-07, nothing built yet. The plan, its decisions and the build
+order live in the private vault, **`~/brain/PLAN.md`**, not here: this repo is
+public. Read it before touching anything named `brain`.
+
+What lands in this repo, by step:
+
+1. Replace `home/modules/brain.nix` (from an earlier attempt that is being
+   discarded; committed as it runs today): drop `brain-inbox` and the GitHub-issue capture, add
+   a git sync timer for `~/brain` and `~/workspace/skadii`. Enrol xps13 and
+   precision as sops recipients; add a brain secrets file.
+2. A Telegram capture bot on home-server (`modules/server/`), token in
+   `secrets/home-server.yaml`.
+
+Blocked on ticket 13 (restic): the bot must not send documents to Paperless
+until that backup runs and a restore has been tested.
