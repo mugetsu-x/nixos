@@ -1,76 +1,151 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
-  # Phone capture for the brain vault. A note typed into a GitHub issue on the
-  # vault's repo (GitHub mobile app) becomes a file in ~/brain/inbox, and the
-  # issue is closed. Each note is committed on its own *before* its issue is
-  # closed, so a failure in between leaves a duplicate at worst, never a loss.
-  # The file name is derived from the issue alone, so two workstations importing
-  # the same issue produce the same file and the commits merge cleanly.
-  brainInbox = pkgs.writeShellApplication {
-    name = "brain-inbox";
+  home = config.home.homeDirectory;
+
+  # Keeps the brain and the work repo level across the workstations. For each
+  # repo given as an argument: commit whatever changed, rebase on the remote,
+  # push. Anything Claude or Walter committed with a real message is simply
+  # pushed; the `sync:` commit only sweeps up what was left lying around.
+  #
+  # It must never leave a repo half-rebased. If two machines changed the same
+  # lines, the rebase is aborted, the local commit stays where it is, and a
+  # desktop notification says so, once per conflict rather than every run.
+  brainSync = pkgs.writeShellApplication {
+    name = "brain-sync";
     runtimeInputs = with pkgs; [
       coreutils
-      gh
       git
-      gnused
-      jq
+      inetutils # hostname
+      libnotify
       openssh
+      util-linux # flock
     ];
     text = ''
-      vault="$HOME/brain"
-      # Not cloned on this machine (yet): nothing to do, and not an error.
-      [ -d "$vault/.git" ] || exit 0
-      cd "$vault"
+      state="''${XDG_RUNTIME_DIR:-/tmp}/brain-sync"
+      mkdir -p "$state"
+      # The timer and the logout run must not overlap.
+      exec 9>"$state/lock"
+      flock -n 9 || exit 0
 
-      issues=$(gh issue list --state open --limit 100 --json number,title,body,createdAt)
-      count=$(jq length <<<"$issues")
-      [ "$count" -gt 0 ] || exit 0
+      failed=0
+      for repo in "$@"; do
+        # Not cloned on this machine (yet): nothing to do, and not an error.
+        [ -d "$repo/.git" ] || continue
+        cd "$repo"
+        name=$(basename "$repo")
+        flag="$state/$name.conflict"
 
-      for i in $(seq 0 $((count - 1))); do
-        number=$(jq -r ".[$i].number" <<<"$issues")
-        title=$(jq -r ".[$i].title" <<<"$issues")
-        body=$(jq -r ".[$i].body // \"\"" <<<"$issues")
-        date=$(jq -r ".[$i].createdAt[0:10]" <<<"$issues")
-        slug=$(tr '[:upper:]' '[:lower:]' <<<"$title" | sed -E 's/[äÄ]/ae/g; s/[öÖ]/oe/g; s/[üÜ]/ue/g; s/ß/ss/g; s/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-60)
-        file="inbox/$date-$number''${slug:+-$slug}.md"
+        # A rebase or merge someone started by hand: leave it alone.
+        if [ -e .git/rebase-merge ] || [ -e .git/rebase-apply ] || [ -e .git/MERGE_HEAD ]; then
+          echo "$name: a rebase or merge is in progress, skipping"
+          continue
+        fi
 
-        printf '# %s\n\n%s\n' "$title" "$body" >"$file"
-        git add -- "$file"
-        # --only: commit this note alone, whatever else is staged or half-edited.
-        git commit --quiet --only -m "inbox: $title" -- "$file" || true
-        gh issue close "$number" >/dev/null
-        echo "imported #$number -> $file"
+        # A detached HEAD or a branch that tracks nothing: not ours to sync.
+        if ! git rev-parse --quiet --verify '@{upstream}' >/dev/null 2>&1; then
+          echo "$name: current branch has no upstream, skipping"
+          continue
+        fi
+
+        git add -A
+        if ! git diff --cached --quiet; then
+          if ! git commit --quiet -m "sync: $(hostname) $(date '+%F %H:%M')"; then
+            echo "$name: commit failed, skipping" >&2
+            failed=1
+            continue
+          fi
+        fi
+
+        # Offline, or the remote is down: the commit is safe locally, try later.
+        if ! git fetch --quiet; then
+          echo "$name: fetch failed, will retry"
+          continue
+        fi
+
+        if ! git rebase --quiet '@{upstream}'; then
+          git rebase --abort || true
+          echo "$name: conflict with the remote, left for a human" >&2
+          if [ ! -e "$flag" ]; then
+            notify-send --urgency=critical "brain-sync: conflict in $name" \
+              "Two machines changed the same lines. Run 'git pull --rebase' in $repo and resolve it." || true
+            touch "$flag"
+          fi
+          failed=1
+          continue
+        fi
+        rm -f "$flag"
+
+        if [ -n "$(git rev-list '@{upstream}..HEAD')" ]; then
+          git push --quiet || echo "$name: push failed, will retry"
+        fi
       done
-
-      # Best effort. Obsidian's Git plugin pushes anyway the next time it runs.
-      git pull --quiet --rebase --autostash && git push --quiet || true
+      exit "$failed"
     '';
   };
+
+  repos = [
+    "${home}/brain"
+    "${home}/workspace/skadii"
+  ];
+  syncCommand = "${brainSync}/bin/brain-sync ${lib.escapeShellArgs repos}";
 in
 {
   # The brain: an Obsidian vault at ~/brain (private repo mugetsu-x/brain, cloned
-  # by hand once per machine). Layout and rules are in ~/brain/CLAUDE.md. The
-  # vault's settings and its Git plugin are committed in the vault itself, so
-  # there is nothing to configure here beyond installing the app.
+  # by hand once per machine). Its rules are in ~/brain/CLAUDE.md. The work repo
+  # at ~/workspace/skadii is synced by the same timer. Obsidian's settings and
+  # its one plugin are committed in the vault, so the app is all there is to
+  # install.
   home.packages = [
     pkgs.obsidian
-    brainInbox
+    brainSync
   ];
 
-  systemd.user.services.brain-inbox = {
-    Unit.Description = "Import phone notes (GitHub issues) into ~/brain/inbox";
+  # Uses the session's ssh-agent (gnome-keyring, modules/keyring.nix) through
+  # the user manager's SSH_AUTH_SOCK, like any `git push` in a terminal.
+  systemd.user.services.brain-sync = {
+    Unit.Description = "Sync ~/brain and the work repo with their remotes";
     Service = {
       Type = "oneshot";
-      ExecStart = "${brainInbox}/bin/brain-inbox";
+      ExecStart = syncCommand;
     };
   };
 
-  systemd.user.timers.brain-inbox = {
-    Unit.Description = "Import phone notes into ~/brain/inbox";
+  systemd.user.timers.brain-sync = {
+    Unit.Description = "Sync ~/brain and the work repo every few minutes";
     Timer = {
-      OnStartupSec = "2min";
-      OnUnitActiveSec = "30min";
+      OnStartupSec = "1min";
+      OnUnitActiveSec = "5min";
     };
     Install.WantedBy = [ "timers.target" ];
   };
+
+  # One last sync on logout or shutdown, so a laptop closed for the day has
+  # pushed. Best effort: if the network is already gone, the next login does it.
+  systemd.user.services.brain-sync-on-exit = {
+    Unit.Description = "Sync ~/brain and the work repo on logout";
+    Service = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.coreutils}/bin/true";
+      ExecStop = syncCommand;
+      TimeoutStopSec = "30s";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  # The coach's API keys (intervals.icu, Hevy) come from sops:
+  # modules/brain-secrets.nix decrypts them to /run/secrets/sport_env, and the
+  # coach reads sport/.env, so that becomes a link. Nothing happens on a machine
+  # that has no clone or is not enrolled as a sops recipient yet. `.env` is
+  # gitignored in the vault, so the link itself is never committed.
+  home.activation.brainSportEnv = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -d ${lib.escapeShellArg "${home}/brain/sport"} ] && [ -e /run/secrets/sport_env ]; then
+      run ln -sfn /run/secrets/sport_env ${lib.escapeShellArg "${home}/brain/sport/.env"}
+    fi
+  '';
 }

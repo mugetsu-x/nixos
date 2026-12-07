@@ -59,6 +59,8 @@ modules/               system-level (NixOS options)
   login.nix            greetd + regreet greeter, UWSM-managed Hyprland session
   gaming.nix           steam (+ GE-Proton), gamemode, gamescope
   secrets.nix          sops-nix: machine age key, declared secrets (see below)
+  brain-secrets.nix    the brain's API keys (secrets/brain.yaml), for every enrolled
+                       workstation; import it only after enrolling the host
   immich-ml.nix        main-pc's spare-GPU ML worker for home-server's Immich;
                        not started at boot (`systemctl start docker-immich-machine-learning`)
   server/              home-server only: headless (sshd, no sleep), networking
@@ -83,8 +85,9 @@ home/
     neovim.nix         stock Neovim, no config: the TTY fallback editor
     zed.nix            Zed — the primary editor. Nix-pinned node + LSP binaries
     claude.nix         symlinks claude/ (skills, settings, workspace rules) into place
-    brain.nix          Obsidian + `brain-inbox` (timer) for the ~/brain vault, a separate
-                       private repo (mugetsu-x/brain); its rules are in ~/brain/CLAUDE.md
+    brain.nix          Obsidian + `brain-sync` (timer: commit, rebase, push) for the ~/brain
+                       vault, a separate private repo (mugetsu-x/brain), and the work repo;
+                       the vault's rules are in ~/brain/CLAUDE.md
     dev.nix            baseline dev toolchain (node, pnpm, tsc, psql, httpie)
     chrome.nix         google-chrome + Wayland .desktop override + default browser
     swayimg.nix        image viewer + the image/* mime defaults (see below)
@@ -250,6 +253,10 @@ sops-nix. Secrets are encrypted in `secrets/*.yaml`, decrypted at activation int
   `ssh-to-age`. Nothing to back up, but a reinstall means a new key: re-enrol it
   (`ssh-keyscan -t ed25519 home-server | nix run nixpkgs#ssh-to-age`) and
   `sops updatekeys secrets/home-server.yaml`.
+
+`secrets/brain.yaml` is the one file shared between workstations: the API keys
+the brain needs (`modules/brain-secrets.nix`). Its recipients are Walter's key,
+main-pc's machine key and, once enrolled, each laptop's SSH host key.
 
 Edit: `sops secrets/main-pc.yaml`. New recipient: add it to `.sops.yaml`, then
 `sops updatekeys secrets/<file>.yaml`. Smoke test after any key change:

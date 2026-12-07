@@ -15,3 +15,10 @@ creation_rules:
       - age:
           - *walter
           - *home-server
+  # The brain's API keys: every workstation that has ~/brain. Add a laptop's
+  # key here when it is enrolled (TODO.md section 8).
+  - path_regex: ^secrets/brain\.yaml$
+    key_groups:
+      - age:
+          - *walter
+          - *main-pc

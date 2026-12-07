@@ -328,18 +328,36 @@ updates from the repo, Entra ID/LDAP login.
 
 ## 8. The brain — AI support structure
 
-Decided 2026-12-07, nothing built yet. The plan, its decisions and the build
-order live in the private vault, **`~/brain/PLAN.md`**, not here: this repo is
-public. Read it before touching anything named `brain`.
+Decided 2026-12-07. The plan, its decisions and the build order live in the
+private vault, **`~/brain/PLAN.md`**, not here: this repo is public. Read it
+before touching anything named `brain`.
 
-What lands in this repo, by step:
+**Step 1 (foundation) is built on main-pc** (2026-12-07): `home/modules/brain.nix`
+is now Obsidian + the `brain-sync` timer (the GitHub-issue capture is gone), and
+the coach's API keys are in `secrets/brain.yaml`, decrypted by
+`modules/brain-secrets.nix` and linked to `~/brain/sport/.env`.
 
-1. Replace `home/modules/brain.nix` (from an earlier attempt that is being
-   discarded; committed as it runs today): drop `brain-inbox` and the GitHub-issue capture, add
-   a git sync timer for `~/brain` and `~/workspace/skadii`. Enrol xps13 and
-   precision as sops recipients; add a brain secrets file.
-2. A Telegram capture bot on home-server (`modules/server/`), token in
-   `secrets/home-server.yaml`.
+**Still open: the two laptops.** Neither is a sops recipient yet, so neither
+imports `modules/brain-secrets.nix`; `brain-sync` is already in their config and
+does nothing until `~/brain` is cloned. Per laptop, with it on the LAN:
 
-Blocked on ticket 13 (restic): the bot must not send documents to Paperless
-until that backup runs and a restore has been tested.
+1. From main-pc, read its host key as an age key:
+   `ssh-keyscan -t ed25519 <host> | nix run nixpkgs#ssh-to-age`
+2. Add that key to `.sops.yaml` (under `keys:` and in the `brain.yaml` rule),
+   then `sops updatekeys secrets/brain.yaml`.
+3. Add `../modules/brain-secrets.nix` to the imports in `hosts/<host>.nix`.
+   Commit and push.
+4. On the laptop, clone **before** rebuilding, so the rebuild can link the
+   coach's `.env`: `git clone git@github.com:mugetsu-x/brain.git ~/brain` and
+   the work repo to `~/workspace/skadii`. Then pull this repo and `nixre`.
+5. In `~/brain/sport`: `direnv allow`, `pnpm install`, then `pnpm sync` as the
+   test. Open Obsidian once and allow community plugins (the Tasks plugin).
+
+On precision the account is `wparigger`, and it is the company's machine: its
+host key will be able to decrypt the personal API keys. Accepted for now
+(PLAN.md, "Risks Walter accepted").
+
+**Step 2 lands here too:** a Telegram capture bot on home-server
+(`modules/server/`), token in `secrets/home-server.yaml`. Blocked on ticket 13
+(restic) for documents: the bot must not send originals to Paperless until that
+backup runs and a restore has been tested.

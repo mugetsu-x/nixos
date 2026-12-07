@@ -18,6 +18,7 @@
     ../modules/nix-tools.nix
     ../modules/keyring.nix
     ../modules/secrets.nix
+    ../modules/brain-secrets.nix
     ../modules/immich-ml.nix
   ];
   networking.hostName = "main-pc";
