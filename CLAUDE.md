@@ -54,6 +54,7 @@ modules/               system-level (NixOS options)
   base.nix             shared by every host: bootloader, nix/gc, locale, keyboard, user
                        (`local.user` names the account; never hardcode it in shared modules)
   common.nix           desktop layer (main-pc, xps13, precision): NetworkManager, audio, bluetooth, fonts
+  secure-boot.nix      precision only: lanzaboote, own Secure Boot keys (setup steps in the file)
   login.nix            greetd + regreet greeter, UWSM-managed Hyprland session
   gaming.nix           steam (+ GE-Proton), gamemode, gamescope
   secrets.nix          sops-nix: machine age key, declared secrets (see below)
@@ -253,6 +254,10 @@ Edit: `sops secrets/main-pc.yaml`. New recipient: add it to `.sops.yaml`, then
 
 ## Non-obvious bits
 
+- **precision enforces Secure Boot; never switch it to a config without
+  `modules/secure-boot.nix`.** That puts back an unsigned boot loader and the
+  laptop stops booting until Secure Boot is turned off in the firmware.
+  Check with `sbctl verify` (kernels under `EFI/nixos` are always "not signed").
 - **Umlauts and ß live in the keyboard's firmware, not in this repo.** The layout
   is `us(altgr-intl)`, which puts `ä ö ü ß` on the third level of `q p y s`,
   reached by holding **Right Alt**. The Keychron Q8 Pro (Alice) has no right Alt,

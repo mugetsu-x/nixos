@@ -23,6 +23,7 @@ in
     ../modules/laptop.nix
     ../modules/nix-tools.nix
     ../modules/keyring.nix
+    ../modules/secure-boot.nix
   ];
   networking.hostName = "precision";
   # Compatibility marker for a fresh 26.05 install, not a version to "update".

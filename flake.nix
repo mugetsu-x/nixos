@@ -33,6 +33,11 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Secure Boot: signs the boot files with our own keys. modules/secure-boot.nix.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -45,6 +50,7 @@
       nix-index-database,
       sops-nix,
       disko,
+      lanzaboote,
       ...
     }:
     let
@@ -92,6 +98,7 @@
           home-manager.nixosModules.home-manager
           nix-index-database.nixosModules.nix-index
           disko.nixosModules.disko
+          lanzaboote.nixosModules.lanzaboote
         ];
       };
     };

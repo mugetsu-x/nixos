@@ -296,18 +296,25 @@ scan, Bluetooth, sound card and camera detected.
 
 Still open:
 
-- TPM switched back on in the BIOS 2026-12-07 (Walter); not yet confirmed from Linux.
 - No checkout at `~/nixos-config` yet, so `nixre` and the Claude Code links do not
   work there.
-- Walter's hands-on round the same day (lid, sound, call, monitor, hibernation) found
-  no problems; hibernation not yet confirmed in the journal.
+- Walter's hands-on round the same day found no problems, and the journal shows a
+  good suspend/resume. Hibernation has not been run yet.
+
+**Step 2, Secure Boot: done 2026-12-07** (`modules/secure-boot.nix`). Own keys next to
+Dell's and Microsoft's, deployed mode, dbx kept. TPM 2.0 cleared and fully on (the
+Dell BIOS has separate "Key Storage" and "Attestation" switches; with them off,
+systemd-tpm2-setup fails with 0x185). `fwupdmgr security` passes all of HSI-1 and is a
+good page to show IT. For HSI-2 it only wants BIOS downgrades disallowed in the BIOS.
+
+**Next:** LUKS unlock with TPM2 + PIN, plus a recovery key (what IT would escrow, like
+BitLocker's); then no autologin.
 
 **Repo rule.** Lives in this public repo only while it is generic. Before the
 first company-specific item (VPN, internal CA, domains, EDR/agent, mapping to
 their policy IDs), split it into a private repo IT could own.
 
 **Then: hardening, one module at a time.** Get IT's actual policy list first and
-map each item to a module; candidates until then: Secure Boot (lanzaboote), TPM2
-LUKS unlock + PIN, no autologin, screen-lock policy, firewall, sshd off or
+map each item to a module; candidates until then: screen-lock policy, firewall, sshd off or
 narrowed, USBGuard/Thunderbolt policy, auditd, kernel hardening, automatic
 updates from the repo, Entra ID/LDAP login.
