@@ -108,6 +108,8 @@ home/
 claude/                Claude Code config, symlinked live by home/modules/claude.nix
   skills/              user-level skills (grill-me + Matt Pocock's engineering set)
   settings.json        global Claude Code settings
+  hooks/               google-guard.sh: allowlist for the Gmail and Google Calendar
+                       connectors (PreToolUse hook in settings.json)
   workspace-CLAUDE.md  house rules for every project under ~/workspace
 .sops.yaml             sops recipients (public age keys) per secrets file
 secrets/               sops-encrypted YAML — ciphertext only, safe in a public repo
