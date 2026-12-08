@@ -15,6 +15,7 @@
     ../modules/server/arr.nix
     ../modules/server/immich.nix
     ../modules/server/paperless.nix
+    ../modules/server/restic.nix
     ../modules/server/tailscale.nix
     ../modules/server/homepage.nix
     ../modules/server/brain-inbox.nix

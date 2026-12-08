@@ -69,6 +69,40 @@ person, `files/walter` + `files/anja`, so [20](20-file-sync.md) can adopt it),
 verify against 01's manifests, add `files` to the restic scope, **then** wipe A
 for the repo. C stays until an offsite copy exists.
 
+**USB leg written 2026-12-08, not deployed** (`modules/server/restic.nix`,
+imported in `hosts/home-server.nix`; the system builds). Nothing ran on the
+server: no disk is attached to it and the `files` share does not exist yet.
+
+- Disk: ext4, label `restic-usb`, automounted at `/mnt/restic-usb`, repo in
+  `repo/`. Password: `restic_password` in `secrets/home-server.yaml`.
+- `restic-backups-usb`, nightly 03:30: `/photos` (without `thumbs` and
+  `encoded-video`), `/documents`, `/var/backup/postgresql`, `/var/lib/paperless`,
+  the arr, SABnzbd, Seerr and Jellyfin state, the Enshrouded savegame. It runs
+  `nas-mount-guard` and `restic-usb-guard` first. It never initialises a repo.
+- `restic-usb-prune`, Sundays 05:00: retention 7d/8w/12m/5y, then prune.
+- `restic-usb-check`, monthly on the 1st: `check --read-data-subset=5%`, then 10
+  random files each from `/documents/media` and `/photos/library` restored and
+  compared by hash. The commands were tried on a throwaway local repo.
+- `restic-usb <command>` in a root shell uses the same repo and password.
+
+What is left, in order:
+
+1. Walter: create the `files` share on the NAS, exported like `documents`.
+   Then restore the ~100 GB from `~/evac` on main-pc and verify (see below).
+2. Add `/files` to `nasPaths` and to `storage.nix`.
+3. Walter: plug disk A into home-server. Wipe it:
+   `mkfs.ext4 -L restic-usb /dev/sdX1`. Only after step 1 is verified.
+4. Deploy, then on home-server: `restic-usb init`,
+   `systemctl start restic-backups-usb` (first run ~510 GB).
+5. Mount-guard proof and restore drill (`systemctl start restic-usb-check`,
+   plus one real restore of a Paperless document into a scratch folder).
+6. Walter: the password into the password manager and on paper:
+   `sops -d --extract '["restic_password"]' secrets/home-server.yaml`.
+7. Then `documents = true` in `modules/server/brain-inbox.nix` (Telegram photos
+   and PDFs into Paperless; written and tested against a fake Paperless).
+
+Open: a failed run shows only in `journalctl` until alerting (14) exists.
+
 - [ ] Nightly restic to both repos from `services.restic.backups`; DBs `pg_dump`'d first
 - [ ] **Mount guard proven:** unmount the NFS share, run the job, confirm it aborts instead of snapshotting an empty tree
 - [ ] Own OAuth client ID; Drive repo initialised with `--pack-size 64`
