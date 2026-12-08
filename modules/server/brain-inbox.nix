@@ -1,4 +1,17 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  # Photos and PDFs go to Paperless, and the inbox note carries the link. Off
+  # until restic (13) has passed its restore drill: before that, Paperless must
+  # not be the only home of a document. To switch on: put a Paperless API token
+  # into sops as `paperless_api_token` (Paperless → My Profile → API token),
+  # then set this to true.
+  documents = false;
+in
 {
   # Phone capture for the brain (TODO.md section 8): a Telegram bot that writes
   # each text Walter sends it into the vault's inbox/ and pushes. Capture only:
@@ -38,7 +51,8 @@
         "token:${config.sops.secrets.telegram_bot_token.path}"
         "user_id:${config.sops.secrets.telegram_user_id.path}"
         "deploy_key:${config.sops.secrets.brain_deploy_key.path}"
-      ];
+      ]
+      ++ lib.optional documents "paperless_token:${config.sops.secrets.paperless_api_token.path}";
       ProtectHome = true;
       PrivateDevices = true;
       ProtectKernelTunables = true;
@@ -54,6 +68,9 @@
     telegram_bot_token.restartUnits = [ "brain-inbox.service" ];
     telegram_user_id.restartUnits = [ "brain-inbox.service" ];
     brain_deploy_key.restartUnits = [ "brain-inbox.service" ];
+  }
+  // lib.optionalAttrs documents {
+    paperless_api_token.restartUnits = [ "brain-inbox.service" ];
   };
 
   programs.ssh.knownHosts."github.com".publicKey =

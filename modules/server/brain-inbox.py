@@ -4,6 +4,10 @@ Long polling, so no open port. Telegram keeps a message until it is acknowledged
 (the `offset` of the next getUpdates), and that only happens once the note is
 committed here. A crash, a reboot or a day offline loses nothing (Telegram keeps
 unread messages for 24 hours).
+
+A photo, PDF or other document goes to Paperless first, and the note carries its
+caption and the Paperless link. That needs the `paperless_token` credential;
+without it the bot takes text only.
 """
 
 import json
@@ -14,7 +18,9 @@ import sys
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -25,8 +31,25 @@ REMOTE = os.environ["BRAIN_REMOTE"]
 REPO = Path(os.environ["STATE_DIRECTORY"]) / "brain"
 API = os.environ.get("TELEGRAM_API", "https://api.telegram.org")
 
+# Paperless: where the bot uploads to, and the address a link in a note uses.
+PAPERLESS_TOKEN = (
+    (CREDENTIALS / "paperless_token").read_text().strip()
+    if (CREDENTIALS / "paperless_token").exists()
+    else None
+)
+PAPERLESS_URL = os.environ.get("PAPERLESS_URL", "http://127.0.0.1:28981")
+PAPERLESS_LINK = os.environ.get("PAPERLESS_LINK", "http://home-server:28981")
+PAPERLESS_WAIT = int(os.environ.get("PAPERLESS_WAIT", "120"))  # seconds for OCR
+
 POLL = 50  # seconds Telegram holds an empty request open
 RETRY = 15
+MAX_BYTES = 20 * 1024 * 1024  # what Telegram lets a bot download
+# What Paperless reads without Tika. Office files would be rejected there.
+READABLE = ("application/pdf", "image/", "text/plain")
+
+
+class NotStored(Exception):
+    """The attachment did not reach Paperless. The message says why, for Walter."""
 
 
 def log(text):
@@ -41,6 +64,82 @@ def telegram(method, **params):
     )
     with urllib.request.urlopen(request, timeout=POLL + 20) as response:
         return json.load(response)["result"]
+
+
+def attachment(message):
+    """The one file of a message as (file_id, name, mime, size), or None."""
+    if "photo" in message:  # the same picture in several sizes, largest last
+        photo = message["photo"][-1]
+        name = f"telegram-{message['date']}-{message['message_id']}.jpg"
+        return photo["file_id"], name, "image/jpeg", photo.get("file_size", 0)
+    if "document" in message:
+        doc = message["document"]
+        return (
+            doc["file_id"],
+            doc.get("file_name") or f"telegram-{message['date']}-{message['message_id']}",
+            doc.get("mime_type", "application/octet-stream"),
+            doc.get("file_size", 0),
+        )
+    return None
+
+
+def download(file_id):
+    path = telegram("getFile", file_id=file_id)["file_path"]
+    with urllib.request.urlopen(
+        f"{API}/file/bot{TOKEN}/{urllib.parse.quote(path)}", timeout=120
+    ) as response:
+        return response.read()
+
+
+def paperless(path, data=None, content_type=None):
+    headers = {"Authorization": f"Token {PAPERLESS_TOKEN}", "Accept": "application/json"}
+    if content_type:
+        headers["Content-Type"] = content_type
+    request = urllib.request.Request(f"{PAPERLESS_URL}{path}", data=data, headers=headers)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def store(name, mime, content, title):
+    """Upload one file to Paperless and wait for it. Returns the link to the document."""
+    boundary = uuid.uuid4().hex
+    safe_name = re.sub(r'["\r\n]', " ", name)
+    body = b"".join(
+        [
+            f"--{boundary}\r\n".encode(),
+            b'Content-Disposition: form-data; name="title"\r\n\r\n',
+            title.encode() + b"\r\n",
+            f"--{boundary}\r\n".encode(),
+            f'Content-Disposition: form-data; name="document"; filename="{safe_name}"\r\n'.encode(),
+            f"Content-Type: {mime}\r\n\r\n".encode(),
+            content,
+            f"\r\n--{boundary}--\r\n".encode(),
+        ]
+    )
+    try:
+        task = paperless(
+            "/api/documents/post_document/", body, f"multipart/form-data; boundary={boundary}"
+        )
+        deadline = time.monotonic() + PAPERLESS_WAIT
+        while time.monotonic() < deadline:
+            time.sleep(3)
+            tasks = paperless(f"/api/tasks/?task_id={urllib.parse.quote(str(task))}")
+            status = tasks[0] if tasks else {}
+            if status.get("status") == "SUCCESS" and status.get("related_document"):
+                return f"{PAPERLESS_LINK}/documents/{status['related_document']}/details"
+            if status.get("status") == "FAILURE":
+                result = str(status.get("result") or "Paperless rejected it")
+                # Already there: Paperless names the document it has, "… (#12)".
+                known = re.search(r"duplicate of .*\(#(\d+)\)", result)
+                if known:
+                    return f"{PAPERLESS_LINK}/documents/{known.group(1)}/details"
+                raise NotStored(result)
+    except urllib.error.HTTPError as error:
+        raise NotStored(f"Paperless answered {error.code}") from error
+    except (OSError, ValueError) as error:
+        raise NotStored(f"Paperless unreachable: {error}") from error
+    # Accepted, but OCR is still running: it will be in the list soon.
+    return f"{PAPERLESS_LINK}/documents"
 
 
 def git(*args):
@@ -101,14 +200,43 @@ def handle(message):
         return
     text = (message.get("text") or message.get("caption") or "").strip()
     has_file = "text" not in message
+    file = attachment(message) if PAPERLESS_TOKEN else None
+    problem = None
+    if file:
+        file_id, name, mime, size = file
+        try:
+            if size > MAX_BYTES:
+                raise NotStored("larger than 20 MB, which is all Telegram hands to a bot")
+            if not mime.startswith(READABLE):
+                raise NotStored(f"Paperless does not read {mime}")
+            title = text.splitlines()[0][:120] if text else Path(name).stem
+            try:
+                content = download(file_id)
+            except (OSError, ValueError, KeyError) as error:
+                raise NotStored(f"download from Telegram failed: {error}") from error
+            link = store(name, mime, content, title)
+            text = f"{text or name}\n\nPaperless: {link}"
+            has_file = False
+        except NotStored as error:
+            problem = str(error)
+            log(f"attachment not stored: {problem}")
     if text == "/start":
-        reply = "Ready. Every text you send lands in the inbox."
+        reply = "Ready. Text lands in the inbox." + (
+            " A photo or PDF goes to Paperless, with a note in the inbox."
+            " Send a photo as a file to keep its full resolution."
+            if PAPERLESS_TOKEN
+            else ""
+        )
     elif not text:
-        reply = "❌ Not saved: text only for now."
+        reply = f"❌ Not saved: {problem}." if problem else "❌ Not saved: text only for now."
     else:
         save(text, datetime.fromtimestamp(message["date"]))
         reply = "✅" if push() else "✅ Saved on home-server, GitHub push pending."
-        if has_file:
+        if file and not problem:
+            reply += " In Paperless."
+        elif problem:
+            reply += f" Text only, the attachment was not saved: {problem}."
+        elif has_file:
             reply += " Text only: the attachment was not saved."
     try:
         telegram(
