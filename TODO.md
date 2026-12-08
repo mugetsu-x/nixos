@@ -352,7 +352,7 @@ On precision the account is `wparigger`, and it is the company's machine: its
 host key will be able to decrypt the personal API keys. Accepted for now
 (PLAN.md, "Risks Walter accepted").
 
-**Step 2 lands here too:** a Telegram capture bot on home-server
-(`modules/server/`), token in `secrets/home-server.yaml`. Blocked on ticket 13
-(restic) for documents: the bot must not send originals to Paperless until that
-backup runs and a restore has been tested.
+**Step 2, the Telegram capture bot: live since 2026-12-08** on home-server
+(`modules/server/brain-inbox.nix`, bot `@Walter_taskbot`). It saves text only. Photos
+and PDFs to Paperless are blocked on ticket 13 (restic): no originals until that
+backup runs and a restore has been tested. Logs: `journalctl -u brain-inbox`.

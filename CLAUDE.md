@@ -67,6 +67,7 @@ modules/               system-level (NixOS options)
                        (Ethernet → Wi-Fi failover), nvidia (compute), secrets,
                        tailscale (plain tailnet node, key from sops),
                        storage (NFS mounts), media/arr/immich/paperless/homepage,
+                       brain-inbox (Telegram capture bot for the brain),
                        enshrouded (game server — the one public port)
 home/
   rennsemml.nix        home-manager entrypoint for main-pc: imports home/modules/
