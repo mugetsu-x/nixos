@@ -1,5 +1,23 @@
 {
-  "model": "opus",
+  "permissions": {
+    "deny": [
+      "mcp__claude_ai_Gmail__*archive*",
+      "mcp__claude_ai_Gmail__*delete*",
+      "mcp__claude_ai_Gmail__*forward*",
+      "mcp__claude_ai_Gmail__*label_*",
+      "mcp__claude_ai_Gmail__*reply*",
+      "mcp__claude_ai_Gmail__*send*",
+      "mcp__claude_ai_Gmail__*sensitive*",
+      "mcp__claude_ai_Gmail__*spam*",
+      "mcp__claude_ai_Gmail__*trash*",
+      "mcp__claude_ai_Gmail__create_label",
+      "mcp__claude_ai_Gmail__update_label",
+      "mcp__claude_ai_Gmail__update_message_labels",
+      "mcp__claude_ai_Google_Calendar__*respond*",
+      "mcp__claude_ai_Google_Calendar__*rsvp*"
+    ]
+  },
+  "model": "fable",
   "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
@@ -9,5 +27,20 @@
       "effortLevel": "high"
     }
   },
-  "theme": "dark"
+  "theme": "dark",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__claude_ai_(Gmail|Google_Calendar)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/nixos-config/claude/hooks/google-guard.sh\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
 }
