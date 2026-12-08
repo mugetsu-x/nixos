@@ -18,6 +18,7 @@ in
     ../modules/laptop.nix
     ../modules/nix-tools.nix
     ../modules/keyring.nix
+    ../modules/brain-secrets.nix
   ];
   networking.hostName = "xps13";
   # Compatibility marker for a fresh 26.05 install, not a version to "update".
