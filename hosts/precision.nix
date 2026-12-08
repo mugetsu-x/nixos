@@ -25,6 +25,7 @@ in
     ../modules/keyring.nix
     ../modules/secure-boot.nix
     ../modules/hibernate.nix
+    ../modules/brain-secrets.nix
   ];
   networking.hostName = "precision";
   # Compatibility marker for a fresh 26.05 install, not a version to "update".

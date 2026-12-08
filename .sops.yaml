@@ -4,6 +4,7 @@ keys:
   - &walter age1dpr5yzhxghcr4s6gy5duls6sartslxemwp6j02s447pwuh3eqfuqh9yln6 # ~/.config/sops/age/keys.txt — backed up off-machine
   - &main-pc age104je5mqhuclyrtept6axazul2ze6pxsg5ugf3h9tf63sevu3mqjs4qnps9 # /var/lib/sops-nix/key.txt
   - &home-server age1m0qw4yxtwj3m8v9n9pkzn6zehjww0c6cavy6mmku4c0dapl7vuys2782wl # ssh-to-age of /etc/ssh/ssh_host_ed25519_key.pub — changes on reinstall
+  - &precision age1q6n7crj7xd2y0mxazq4akmqdhuq5ejgmkuvnx90m399jk2gmpe0sn68ukx # ssh-to-age of /etc/ssh/ssh_host_ed25519_key.pub — changes on reinstall
 creation_rules:
   - path_regex: ^secrets/main-pc\.yaml$
     key_groups:
@@ -22,3 +23,4 @@ creation_rules:
       - age:
           - *walter
           - *main-pc
+          - *precision
