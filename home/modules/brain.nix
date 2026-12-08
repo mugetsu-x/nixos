@@ -148,4 +148,16 @@ in
       run ln -sfn /run/secrets/sport_env ${lib.escapeShellArg "${home}/brain/sport/.env"}
     fi
   '';
+
+  # The work repo shows up in the vault as ~/brain/work, so Obsidian browses both
+  # in one window. It stays its own repo: the vault's .gitignore lists `/work`.
+  # Only where both are cloned, and never over a real file or folder of that name.
+  home.activation.brainWorkLink = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    link=${lib.escapeShellArg "${home}/brain/work"}
+    if [ -d ${lib.escapeShellArg "${home}/brain/.git"} ] \
+      && [ -d ${lib.escapeShellArg "${home}/workspace/skadii"} ] \
+      && { [ -L "$link" ] || [ ! -e "$link" ]; }; then
+      run ln -sfn ${lib.escapeShellArg "${home}/workspace/skadii"} "$link"
+    fi
+  '';
 }
