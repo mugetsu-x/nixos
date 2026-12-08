@@ -247,9 +247,9 @@ Still open:
 - Zed's agent needs an interactive sign-in on first launch (provider + model).
 - No ORM picked yet. Drizzle is the assumed default; decide when the app starts.
 
-## 6. Work laptop — `xps13`
+## 6. Private laptop — `xps13`
 
-Installed 2026-11-22: Dell XPS 13 9333 (i7-4510U, 8 GB, 512 GB mSATA, Intel 7260
+Walter's own machine, no hardening planned (2026-12-08). Installed 2026-11-22: Dell XPS 13 9333 (i7-4510U, 8 GB, 512 GB mSATA, Intel 7260
 Wi-Fi, 1080p touch), LUKS-encrypted, same desktop as main-pc without NVIDIA,
 gaming, Docker and Zed. Built on main-pc and `nix copy`'d over, like home-server.
 The laptop has its own checkout at `~/nixos-config` (Claude Code's skills and
@@ -266,17 +266,13 @@ Still open:
   per-host files (`home/dotfiles/hosts/`). Both configs pass
   `Hyprland --verify-config` and a waybar test run, but the first `nixre` on
   main-pc is the real test.
-- The laptop's checkout was copied over, not cloned with credentials: it has no
-  GitHub SSH key, so it can pull (public repo over https) but not push.
 - Not yet tried by hand: suspend on lid close and resume, brightness keys,
   three-finger workspace swipe, Teams call (camera + microphone), Figma.
 - Battery is at 57 % of design capacity (4279 of 7560 mAh).
 - sshd is on with key-only login from main-pc. Fine at home; revisit if the
   laptop spends time on untrusted networks (firewall it to the LAN, or Tailscale).
-- No sops secrets on this host yet. When one is needed: derive its age key from
-  `/etc/ssh/ssh_host_ed25519_key.pub` with `ssh-to-age`, as for home-server.
 
-## 7. Work laptop #2 — `precision`, the hardening demo
+## 7. Work laptop — `precision`, the hardening demo
 
 Started 2026-12-04. Dell Precision 7680, owned by work, full rights. Goal: show
 internal IT that a NixOS laptop, managed by the company from its own repo, can
@@ -337,9 +333,8 @@ is now Obsidian + the `brain-sync` timer (the GitHub-issue capture is gone), and
 the coach's API keys are in `secrets/brain.yaml`, decrypted by
 `modules/brain-secrets.nix` and linked to `~/brain/sport/.env`.
 
-**Still open: the two laptops.** Neither is a sops recipient yet, so neither
-imports `modules/brain-secrets.nix`; `brain-sync` is already in their config and
-does nothing until `~/brain` is cloned. Per laptop, with it on the LAN:
+**Both laptops were enrolled on 2026-12-08.** To enrol another workstation (or one of
+these after a reinstall, which changes its host key), with it on the LAN:
 
 1. From main-pc, read its host key as an age key:
    `ssh-keyscan -t ed25519 <host> | nix run nixpkgs#ssh-to-age`

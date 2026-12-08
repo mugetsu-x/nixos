@@ -4,8 +4,8 @@ Flake-based NixOS config for four hosts and one user (`rennsemml`; `wparigger` o
 the desktop: Hyprland on Wayland, NVIDIA, Catppuccin Macchiato Blue everywhere.
 `home-server` is a headless ThinkBook that runs the NAS-side services (plan in
 `nas/`; install + deploy in `nas/build/issues/06-home-server-host.md`). `xps13` is
-the work laptop (Dell XPS 13 9333): main-pc's desktop without NVIDIA, gaming,
-Docker and Zed, on a LUKS-encrypted disk. `precision` is the second work laptop
+the private laptop (Dell XPS 13 9333): main-pc's desktop without NVIDIA, gaming,
+Docker and Zed, on a LUKS-encrypted disk. `precision` is the work laptop
 (Dell Precision 7680, Intel + NVIDIA) and the base for a hardening demo to the
 company's IT: TODO.md section 7, including when it must leave this public repo.
 
@@ -41,9 +41,9 @@ flake.nix              inputs + nixosConfigurations (main-pc, home-server, xps13
 hosts/main-pc.nix      host entrypoint: imports modules/, wires home-manager
 hosts/home-server.nix  headless server entrypoint: base.nix + modules/server/
 hosts/home-server-hardware.nix  its filesystems (by label) + kernel modules
-hosts/xps13.nix        work laptop entrypoint: the desktop modules + laptop.nix + sshd
+hosts/xps13.nix        private laptop entrypoint: the desktop modules + laptop.nix + sshd
 hosts/xps13-hardware.nix  its LUKS volume, filesystems (by label), Intel bits
-hosts/precision.nix    work laptop #2 entrypoint: xps13's modules + fwupd, bolt; sets local.user
+hosts/precision.nix    work laptop entrypoint: xps13's modules + fwupd, bolt; sets local.user
 hosts/precision-hardware.nix  kernel modules, Intel + NVIDIA PRIME offload
 hosts/precision-disk.nix  its whole disk layout (disko): LUKS2 -> LVM -> swap + btrfs
 modules/               system-level (NixOS options)
@@ -88,6 +88,7 @@ home/
     brain.nix          Obsidian + `brain-sync` (timer: commit, rebase, push) for the ~/brain
                        vault, a separate private repo (mugetsu-x/brain), and the work repo;
                        the vault's rules are in ~/brain/CLAUDE.md
+    ssh-github-443.nix   xps13, precision: GitHub SSH over port 443 (some networks block 22)
     dev.nix            baseline dev toolchain (node, pnpm, tsc, psql, httpie)
     chrome.nix         google-chrome + Wayland .desktop override + default browser
     swayimg.nix        image viewer + the image/* mime defaults (see below)

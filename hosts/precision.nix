@@ -10,7 +10,7 @@ let
   mainPcKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILUtqoLVMp0/T2rk+2UFX43a5qtEotXDBLFdYGB1Nzly walter@pariggers.com";
 in
 {
-  # Work laptop #2, Dell Precision 7680, and the base for the hardening demo
+  # The work laptop, Dell Precision 7680, and the base for the hardening demo
   # (TODO.md section 7). Starts as xps13's desktop, plus Zed, which xps13
   # cannot run. Hardening lands in its own modules on top of this.
   imports = [

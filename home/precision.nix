@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  # home-manager entrypoint for precision, the second work laptop: xps13's
+  # home-manager entrypoint for precision, the work laptop: xps13's
   # set plus Zed. home.username and home.homeDirectory are not set here: the
   # NixOS module fills them in from the account in local.user (hosts/precision.nix).
   # Compatibility marker for a fresh 26.05 install, not a version to "update".
@@ -26,5 +26,6 @@
     ./modules/zed.nix
     ./modules/claude.nix
     ./modules/brain.nix
+    ./modules/ssh-github-443.nix
   ];
 }

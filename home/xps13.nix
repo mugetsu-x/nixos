@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  # home-manager entrypoint for xps13, the work laptop. Same desktop as main-pc
+  # home-manager entrypoint for xps13, the private laptop. Same desktop as main-pc
   # (rennsemml.nix) without gaming and without Zed: Zed needs Vulkan, which on
   # this Haswell iGPU is the legacy, incomplete `hasvk` driver.
   home.username = "rennsemml";
@@ -27,5 +27,6 @@
     ./modules/azure.nix
     ./modules/claude.nix
     ./modules/brain.nix
+    ./modules/ssh-github-443.nix
   ];
 }

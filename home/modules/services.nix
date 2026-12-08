@@ -1,20 +1,29 @@
 { pkgs, ... }:
 
 let
-  # script for auto-connecting trusted BT devices (moved here; identical logic)
+  # Keeps every *trusted* paired device connected whenever it is in range: a
+  # loop, not a one-shot at login, so a headset switched on later or a resume
+  # from suspend is picked up within 30s. Opt a device in with
+  # `bluetoothctl trust <mac>`, out with `untrust`. Skips the round while the
+  # adapter is powered off, so turning Bluetooth off in blueman sticks.
   btAutoconnect = pkgs.writeShellScript "bt-autoconnect.sh" ''
-    set -euo pipefail
-    sleep 5
-    for mac in $(${pkgs.bluez}/bin/bluetoothctl devices Paired | awk '{print $2}'); do
-      if ${pkgs.bluez}/bin/bluetoothctl info "$mac" | grep -q "Trusted: yes"; then
-        if ! ${pkgs.bluez}/bin/bluetoothctl info "$mac" | grep -q "Connected: yes"; then
-          echo "Connecting $mac"
-          ${pkgs.bluez}/bin/bluetoothctl connect "$mac" || true
-        fi
+    set -uo pipefail
+    btctl=${pkgs.bluez}/bin/bluetoothctl
+    while true; do
+      if $btctl show | grep -q "Powered: yes"; then
+        for mac in $($btctl devices Trusted | awk '{print $2}'); do
+          if ! $btctl info "$mac" | grep -q "Connected: yes"; then
+            # An out-of-range device fails after a few seconds of paging.
+            timeout 15 $btctl connect "$mac" >/dev/null 2>&1 \
+              && echo "Connected $mac"
+          fi
+        done
       fi
+      sleep 30
     done
   '';
-in {
+in
+{
   # Clipboard history daemon
   services.cliphist.enable = true;
 
@@ -37,10 +46,13 @@ in {
       After = [ "graphical-session.target" ];
     };
     Service = {
-      Type = "oneshot";
       ExecStart = btAutoconnect;
+      Restart = "on-failure";
+      RestartSec = 10;
     };
-    Install = { WantedBy = [ "default.target" ]; };
+    Install = {
+      WantedBy = [ "default.target" ];
+    };
   };
 
 }

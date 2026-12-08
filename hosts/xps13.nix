@@ -8,7 +8,7 @@ let
   mainPcKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILUtqoLVMp0/T2rk+2UFX43a5qtEotXDBLFdYGB1Nzly walter@pariggers.com";
 in
 {
-  # The work laptop: main-pc's desktop without NVIDIA, gaming, Docker and Zed.
+  # The private laptop: main-pc's desktop without NVIDIA, gaming, Docker and Zed.
   imports = [
     ./xps13-hardware.nix
     ../modules/base.nix
