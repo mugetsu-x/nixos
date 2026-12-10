@@ -1,3 +1,6 @@
 result
 result-*
 .direnv/
+
+# Claude Code re-syncs its built-in skills here, one bucket per account
+claude/skills/synced/
