@@ -114,7 +114,8 @@ claude/                Claude Code config, symlinked live by home/modules/claude
 .sops.yaml             sops recipients (public age keys) per secrets file
 secrets/               sops-encrypted YAML — ciphertext only, safe in a public repo
 templates/nextjs/      `nix flake init -t ~/nixos-config#nextjs` — project scaffold
-keyboards/             QMK keymap backups — not applied by Nix, see below
+keyboards/             QMK keymap backups + the script that writes precision's Q8 —
+                       not applied by Nix, see below
 ```
 
 ## Where things go
@@ -289,6 +290,20 @@ Edit: `sops secrets/main-pc.yaml`. New recipient: add it to `.sops.yaml`, then
   that is correct, `altgr-intl` converts right Alt into the level-3 chooser, and
   it is also why right Alt sets Mod5 and cannot collide with the `ALT` binds in
   `hyprland.conf`.
+- **precision's Keychron Q8 (plain, knob) carries the same layout, written by a
+  script, not the Launcher.** The Launcher rejects the Pro's export on it
+  ("invalid configuration": the file carries the Pro's product id), and the plain
+  Q8's older firmware (VIA protocol 10) numbers its keycodes differently.
+  `keyboards/q8-knob-apply.js` translates `q8-pro-knob.json` and writes it over
+  VIA's raw-HID protocol. After a factory reset or firmware update, restore with
+  the board on its cable: `node keyboards/q8-knob-apply.js` (dry run, lists the
+  changes), then `--write`. A firmware update may change the numbering; the
+  script stops if the protocol version is no longer 10. The Pro's Bluetooth and
+  battery keys become transparent. `keyboards/q8-knob-stock.json` is the factory
+  keymap, for reference only (a factory reset, Fn+J+Z held, brings it back). On
+  precision the board is exempt from `lv3:caps_switch` (`device` blocks in
+  `hosts/precision/hyprland.conf`), so its Caps Lock key, top right where
+  Backspace was, is a real Caps Lock.
 - **Two monitors, stacked vertically.** The AW3423DWF is a 3440x1440 ultrawide at
   `0x0`; the P2426H is a 1920x1080 panel *below* it at `760x1440` (centred under
   it), **not** to its right. Waybar is pinned to the P2426H alone via `"output"`
