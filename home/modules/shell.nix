@@ -19,6 +19,7 @@
       nixclaude = "cd ~/nixos-config && claude";
       brainclaude = "cd ~/brain && claude";
       sportclaude = "cd ~/brain/sport && claude";
+      workclaude = "cd ~/workspace/skadii && claude";
 
       # Editors
       svi = "sudo -e"; # sudoedit → uses $EDITOR (Zed on main-pc, nvim on xps13)
