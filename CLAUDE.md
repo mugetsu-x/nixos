@@ -94,6 +94,7 @@ home/
     chrome.nix         google-chrome + Wayland .desktop override + default browser
     swayimg.nix        image viewer + the image/* mime defaults (see below)
     media.nix          mpv (video) + okular (PDF) mime defaults
+    office.nix         LibreOffice + the Word/Excel/PowerPoint mime defaults
     dolphin.nix        XDG applications.menu so KDE apps see mime defaults
     theme.nix          GTK/Qt theming, cursor, qt6ct palette
     pwas.nix           Chrome --app= desktop entries (Teams, Outlook, Notion, ...)

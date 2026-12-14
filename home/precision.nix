@@ -17,6 +17,7 @@
     ./modules/chrome.nix
     ./modules/swayimg.nix
     ./modules/media.nix
+    ./modules/office.nix
     ./modules/dolphin.nix
     ./modules/theme.nix
     ./modules/pwas.nix
