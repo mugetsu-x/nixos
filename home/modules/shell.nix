@@ -11,6 +11,15 @@
       nixre = "sudo nixos-rebuild switch --flake ~/nixos-config";
       nixhome = "cd ~/nixos-config";
 
+      # Claude Code. The flags repeat claude/settings.json on purpose: on precision
+      # the organisation's managed settings start every session on Sonnet at
+      # medium effort and outrank settings.json, but not the command line.
+      claude = "claude --model fable --effort high";
+      # The aliases below expand `claude` again, so they get the same flags.
+      nixclaude = "cd ~/nixos-config && claude";
+      brainclaude = "cd ~/brain && claude";
+      sportclaude = "cd ~/brain/sport && claude";
+
       # Editors
       svi = "sudo -e"; # sudoedit → uses $EDITOR (Zed on main-pc, nvim on xps13)
       nvi = "nvim"; # same behavior as vi

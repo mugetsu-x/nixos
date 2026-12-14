@@ -351,6 +351,12 @@ Edit: `sops secrets/main-pc.yaml`. New recipient: add it to `.sops.yaml`, then
   direct `ln -s` made by an activation step, because Claude Code follows only
   the first hop of home-manager's link chain and then fails to write with
   `EROFS` (`/model` and `/config` can't save).
+- **On precision, `model` and `effortLevel` in `claude/settings.json` do nothing
+  at startup.** The work account's managed settings (`~/.claude/remote-settings.json`,
+  fetched and signed, not ours to edit) set Sonnet at medium effort and outrank
+  user settings. Fable is on their allowed list, so the `claude` alias in
+  `shell.nix` passes `--model fable --effort high`, which does win. Anything that
+  starts Claude Code without the interactive shell (a script, a unit) gets Sonnet.
 - The bluetooth auto-connect user service is a shell script built inline with
   `pkgs.writeShellScript` in `home/modules/services.nix`.
 - **Zed's agent needs a Secret Service, and bare Hyprland has none.** Zed keeps
