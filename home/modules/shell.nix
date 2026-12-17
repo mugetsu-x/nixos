@@ -16,10 +16,10 @@
       # medium effort and outrank settings.json, but not the command line.
       claude = "claude --model fable --effort high";
       # The aliases below expand `claude` again, so they get the same flags.
-      nixclaude = "cd ~/nixos-config && claude";
-      brainclaude = "cd ~/brain && claude";
-      sportclaude = "cd ~/brain/sport && claude";
-      workclaude = "cd ~/workspace/skadii && claude";
+      nixai = "cd ~/nixos-config && claude";
+      brainai = "cd ~/brain && claude";
+      sportai = "cd ~/brain/sport && claude";
+      workai = "cd ~/workspace/skadii && claude";
 
       # Editors
       svi = "sudo -e"; # sudoedit → uses $EDITOR (Zed on main-pc, nvim on xps13)
