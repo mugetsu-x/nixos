@@ -32,6 +32,11 @@ let
       exec 9>"$state/lock"
       flock -n 9 || exit 0
 
+      # Give up on a dead connection within seconds. At shutdown the network
+      # goes away under the logout run, and ssh on its own waits forever: that
+      # held the shutdown for the unit's whole stop timeout.
+      export GIT_SSH_COMMAND="ssh -o ConnectTimeout=5 -o ServerAliveInterval=2 -o ServerAliveCountMax=2"
+
       failed=0
       for repo in "$@"; do
         # Not cloned on this machine (yet): nothing to do, and not an error.
@@ -133,7 +138,8 @@ in
       RemainAfterExit = true;
       ExecStart = "${pkgs.coreutils}/bin/true";
       ExecStop = syncCommand;
-      TimeoutStopSec = "30s";
+      # A safety net only: the script's own ssh timeouts end it well before.
+      TimeoutStopSec = "15s";
     };
     Install.WantedBy = [ "default.target" ];
   };
