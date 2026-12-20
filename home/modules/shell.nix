@@ -19,6 +19,7 @@
       nixai = "cd ~/nixos-config && claude";
       brainai = "cd ~/brain && claude";
       sportai = "cd ~/brain/sport && claude";
+      dietai = "cd ~/brain/diet && claude";
       workai = "cd ~/workspace/skadii && claude";
 
       # Editors
