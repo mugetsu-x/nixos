@@ -16,4 +16,12 @@
     owner = config.local.user;
     mode = "0400";
   };
+
+  sops.secrets.diet_env = {
+    sopsFile = ../secrets/brain.yaml;
+    # Mealie's address and Claude's API token for the diet area, linked to
+    # ~/brain/diet/.env the same way.
+    owner = config.local.user;
+    mode = "0400";
+  };
 }

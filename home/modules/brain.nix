@@ -155,6 +155,13 @@ in
     fi
   '';
 
+  # The same for the diet area: Mealie's address and API token.
+  home.activation.brainDietEnv = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -d ${lib.escapeShellArg "${home}/brain/diet"} ] && [ -e /run/secrets/diet_env ]; then
+      run ln -sfn /run/secrets/diet_env ${lib.escapeShellArg "${home}/brain/diet/.env"}
+    fi
+  '';
+
   # The work repo shows up in the vault as ~/brain/work, so Obsidian browses both
   # in one window. It stays its own repo: the vault's .gitignore lists `/work`.
   # Only where both are cloned, and never over a real file or folder of that name.
