@@ -107,6 +107,11 @@ in
           { Paperless = app "paperless-ngx" 28981; }
         ];
       }
+      {
+        Kitchen = [
+          { Mealie = app "mealie" 9000; }
+        ];
+      }
     ];
 
     # Health at a glance only; alerting is 14. /data and /photos are one

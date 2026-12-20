@@ -67,6 +67,7 @@ modules/               system-level (NixOS options)
                        (Ethernet → Wi-Fi failover), nvidia (compute), secrets,
                        tailscale (plain tailnet node, key from sops),
                        storage (NFS mounts), media/arr/immich/paperless/homepage,
+                       mealie (recipes and shopping list for the brain's diet area),
                        brain-inbox (Telegram capture bot for the brain),
                        enshrouded (game server — the one public port)
 home/

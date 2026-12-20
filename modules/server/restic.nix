@@ -33,6 +33,9 @@ let
   statePaths = [
     "/var/backup/postgresql"
     "/var/lib/paperless"
+    # DynamicUser: /var/lib/mealie is only a link to this. SQLite copied live,
+    # like the arr apps.
+    "/var/lib/private/mealie"
     "/var/lib/radarr"
     "/var/lib/sonarr"
     "/var/lib/prowlarr"
