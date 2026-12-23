@@ -356,3 +356,87 @@ host key will be able to decrypt the personal API keys. Accepted for now
 (`modules/server/brain-inbox.nix`, bot `@Walter_taskbot`). It saves text only. Photos
 and PDFs to Paperless are blocked on ticket 13 (restic): no originals until that
 backup runs and a restore has been tested. Logs: `journalctl -u brain-inbox`.
+
+## 9. Home network — fibre line, own router
+
+**State (2026-12-23): hardware ordered, nothing installed, nothing in the repo
+yet.** A 1000/1000 Mbit/s fibre line replaces the A1 5G router (ZTE MC888) in the
+coming weeks. The fibre box is in the attic, which lies above every room. The
+network technician supplies the media converter; router, access point and cables
+are ours. Pick this up again once the line is live and the parts are here.
+
+**Ordered 2026-12-23:**
+
+- MikroTik **RB5009UPr+S+IN**: router, 8 ports, powers the access point over the
+  cable (PoE), so no separate switch. Seven ports are 1 Gbit/s, one is
+  2.5 Gbit/s, plus a 10 Gbit/s SFP+ slot.
+- MikroTik **cAP ax** (`cAPGi-5HaxD2HaxD`): one Wi-Fi 6 ceiling access point,
+  expected 2026-12-28.
+- 5× 20 m Cat 6 FTP patch cable (pure copper, 26 AWG, round); a sixth 20 m
+  cable, cable ducts, a short patch cable and a power strip are at home.
+
+**Layout.** Everything sits next to the fibre box in the attic (it stays under
+40 °C there).
+
+| RB5009 port | Goes to |
+|---|---|
+| 1 (2.5 Gbit/s) | media converter (WAN) |
+| 2, and a spare run | office: the existing switch (main-pc, Anja's PC, home-server, NAS) |
+| 3, 4 | living room: TV, Eufy base |
+| 5 (PoE) | cAP ax on a central ceiling (hallway, between office and living room) |
+| 6–8 | spare (second access point, other rooms) |
+
+Wi-Fi only for what moves: laptops, phones, printer, 3D printer.
+
+**Cabling.** Ready-made cables through holes in the ceiling, down the wall in a
+duct, plugged straight into the devices. No in-wall work, sockets or patch
+panel: the flat is rented and this has to be good for about 10 years, not 30.
+
+- [ ] Landlord's written consent for the ceiling holes, before drilling
+- [ ] Holes about 16 mm (the plug has to pass), each one sealed airtight again
+      (the ceiling under the attic carries the vapour barrier)
+- [ ] Measure the runs; none may exceed 20 m
+- Office and living room each have an old telephone conduit (multi-pair phone
+  cable behind a blank cover, grey ribbed tube). Not used: nobody traced where
+  they end. An option if a wall drop is unwanted.
+
+**Ask the provider / technician:**
+
+- [ ] Media converter port: 1 or 2.5 Gbit/s? (1 Gbit/s gives about 940)
+- [ ] What our own router needs: PPPoE login, VLAN tag, or plain DHCP
+- [ ] Public IPv4 or CGNAT (the Enshrouded forward needs a public address), and
+      the IPv6 prefix
+
+**Setup, once it is all here:**
+
+- [ ] Update RouterOS first; start from MikroTik's default firewall and change
+      as little as possible. Admin access from the LAN only.
+- [ ] Keep the LAN at `192.168.0.0/24`, router on `.1`, with reservations for the
+      NAS (`.70`) and home-server (`.73` wired, `.87` Wi-Fi): the NFS exports
+      and `modules/server/storage.nix` are pinned to these
+- [ ] Same Wi-Fi name and password as the A1 router (`wifi_ssid`, `wifi_psk` in
+      `secrets/home-server.yaml`), so home-server's failover and every other
+      device reconnect unchanged
+- [ ] Forward UDP 15637 → `.73` if Enshrouded is still in use
+- [ ] The router's configuration as a script in this repo, applied over SSH from
+      main-pc; Wi-Fi password and provider login through sops (public repo).
+      Where it lives and how it is applied is still to be designed.
+- [ ] cAP ax: managed from the router or configured on its own, to be decided
+- [ ] Afterwards: the A1-router comments in `modules/server/networking.nix`, the
+      "~15 Mbit/s line" comment in `modules/server/enshrouded.nix`, "Router (A1)"
+      in the Enshrouded item above, and CLAUDE.md
+- [ ] Retest the Enshrouded disconnects: the working theory was the jittery 5G
+      link, which is gone with fibre
+- [ ] Decide what happens to the A1 5G line: cancel, or keep as a failover
+
+**Why MikroTik and not UniFi** (the first plan was a UniFi Cloud Gateway Fiber,
+a PoE switch and two U7 Lite): 8 ports with PoE in one box instead of 4 plus a
+switch, about 375 € instead of 605 €, and the configuration is a text script
+that can live here. The price: Wi-Fi 6 instead of 7, the firewall is ours to get
+right, updates are manual, and nobody but Walter can operate it. One access
+point because the A1 router's single one covers the flat today; expect far rooms
+to get a few hundred Mbit/s, not the full line.
+
+**Later, if wanted:** a second access point on a spare port; a separate network
+for TV, Eufy and the printers; traffic shaping; a faster switch on the SFP+ slot
+for PC ↔ server ↔ NAS.
