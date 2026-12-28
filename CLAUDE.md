@@ -110,7 +110,9 @@ home/
                        and sourced by hypr/hyprland.conf), hyprpaper.conf, waybar.jsonc
                        (linked as waybar/config.jsonc; includes waybar/common.jsonc)
 claude/                Claude Code config, symlinked live by home/modules/claude.nix
-  skills/              user-level skills (grill-me + Matt Pocock's engineering set)
+  skills/              user-level skills: unmodified copies of the 27 published skills in
+                       github.com/mattpocock/skills (the list in its .claude-plugin/plugin.json);
+                       to update, copy those folders over these again
   settings.json        global Claude Code settings
   hooks/               google-guard.sh: allowlist for the Gmail and Google Calendar
                        connectors (PreToolUse hook in settings.json)
