@@ -115,8 +115,8 @@ What is left, in order:
    with Drive as the offsite copy it is copy #2, no longer the rotated disk
    of "Interim offsite" below. ~510 GB of 1 TB to start with; watch the fill
    level.
-4. Deploy, then on home-server: `restic-usb init`,
-   `systemctl start restic-backups-usb` (first run ~510 GB).
+4. `usbLeg = true` in `restic.nix`, deploy, then on home-server:
+   `restic-usb init`, `systemctl start restic-backups-usb` (first run ~450 GB).
 5. Mount-guard proof and restore drill (`systemctl start restic-usb-check`,
    plus one real restore of a Paperless document into a scratch folder).
 6. Walter: the password into the password manager and on paper:
@@ -126,8 +126,9 @@ What is left, in order:
 7. Then `documents = true` in `modules/server/brain-inbox.nix` (Telegram photos
    and PDFs into Paperless; written and tested against a fake Paperless).
 
-Open: a failed run shows only in `journalctl` until alerting (14) exists. The
-week of failed runs above went unnoticed for exactly that reason.
+The week of failed runs above went unnoticed, which is what alerting (14) is
+for. Since 2026-12-28 the leg is switched off (`usbLeg = false`) until step 3,
+so it does not report the missing disk every night.
 
 ## Drive leg
 

@@ -105,7 +105,10 @@ film (Obsession 2026) went request → download → import → Jellyfin.
 - **15, Paperless-ngx:** deployed 2026-11-01, `http://home-server:28981`
   (`modules/server/paperless.nix`; originals on the new `documents` share at
   `/documents`). Consume folder and search tested end to end. Left: Anja's
-  account. **No real documents until 13 covers `/documents` and the DB dump.**
+  account. **Real documents go in since 2026-12-28** (Walter lifted the block;
+  the first 20 are in: 15 payslips, 5 TINETZ consumption files). What is left
+  of the rule: until 13's restore drill has passed, the original of every
+  document stays where it came from, so Paperless is never its only home.
 - **New 2026-10-06, not grilled:** 17 Actual
   Budget, 18 Home Assistant, 19 Mealie (in `nas/build/`). 17/19 hold
   irreplaceable data, so they wait for 13. 17/18 need one shared HTTPS answer
@@ -156,16 +159,21 @@ Black Friday 2026 (11-27) is the last one before NZBGeek runs out.
 
 Detail and both step lists: [ticket 13](nas/build/issues/13-restic-321-service.md).
 
-- **Offline (USB leg):** deployed since 2026-12-20, fails every night at the
-  guard, because no disk is attached. The `files` share is restored and in the
-  backup scope. Waiting on Walter: the disk. Decided 2026-12-28: the SanDisk 1 TB SSD becomes the
-  USB leg's disk once its adapter arrives; disk A stays an evacuation copy.
+- **Offline (USB leg):** switched off (`usbLeg` in `modules/server/restic.nix`)
+  until its disk is there. It went live 2026-12-20 without one and failed every
+  night. The `files` share is restored and in the backup scope. Waiting on
+  Walter: the SanDisk 1 TB SSD, once its USB adapter arrives; disk A stays an
+  evacuation copy.
 - **Online (Drive leg):** decided 2026-12-28: `u8509188731@gmail.com`, restic
   repo through rclone. Deployed, repo created, **first upload started
   2026-12-28** (~410 GB, about a day and a half). The repo password is in
   Google Password Manager and on paper. Left: confirm the first
   snapshot, then the check and the restore drill (ticket 13, "Drive leg").
-- **Alerting (14)** is not built: a week of failed runs went unnoticed.
+- **Alerting (14):** deployed 2026-12-28 (`modules/server/alerting.nix`). A
+  failed backup unit sends a Telegram message through the brain-inbox bot; a
+  missing success, or a silent server, raises an email from healthchecks.io.
+  Left: the checks' schedules, the dead-man proof and the NAS's own
+  notifications, in [ticket 14](nas/build/issues/14-alerting.md).
 
 ### The offsite copy: history
 
@@ -379,8 +387,10 @@ host key will be able to decrypt the personal API keys. Accepted for now
 
 **Step 2, the Telegram capture bot: live since 2026-12-08** on home-server
 (`modules/server/brain-inbox.nix`, bot `@Walter_taskbot`). It saves text only. Photos
-and PDFs to Paperless are blocked on ticket 13 (restic): no originals until that
-backup runs and a restore has been tested. Logs: `journalctl -u brain-inbox`.
+and PDFs to Paperless are no longer blocked on ticket 13 (Walter, 2026-12-28:
+the photo stays on the phone, so Paperless is not its only home). Left to switch
+it on: a Paperless API token in sops, then `documents = true` in the module.
+Logs: `journalctl -u brain-inbox`.
 
 ## 9. Home network — fibre line, own router
 

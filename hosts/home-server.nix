@@ -17,6 +17,7 @@
     ../modules/server/paperless.nix
     ../modules/server/mealie.nix
     ../modules/server/restic.nix
+    ../modules/server/alerting.nix
     ../modules/server/tailscale.nix
     ../modules/server/homepage.nix
     ../modules/server/brain-inbox.nix

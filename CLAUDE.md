@@ -69,6 +69,8 @@ modules/               system-level (NixOS options)
                        storage (NFS mounts), media/arr/immich/paperless/homepage,
                        mealie (recipes and shopping list for the brain's diet area),
                        brain-inbox (Telegram capture bot for the brain),
+                       restic (backups: Google Drive, and a USB disk once it is there),
+                       alerting (a failed backup unit messages Telegram),
                        enshrouded (game server — the one public port)
 home/
   rennsemml.nix        home-manager entrypoint for main-pc: imports home/modules/

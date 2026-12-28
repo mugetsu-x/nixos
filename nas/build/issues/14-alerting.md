@@ -30,7 +30,43 @@ Tokens from sops-nix ([03](03-secrets-management.md)).
 
 **Blocked by:** 06 (home-server host). Extends as later tickets add timers.
 
-**Status:** ready-for-agent
+**Status:** both halves deployed 2026-12-28 (`modules/server/alerting.nix`).
+What is still unproven is in the list below.
+
+**Why now:** the USB leg of 13 failed every night from 2026-12-21 to
+2026-12-28 and nobody saw it.
+
+- **Failure → Telegram, not ntfy.** The bot that brain-inbox runs already
+  reaches Walter's phone, so no new app and no new account. A watched unit that
+  fails starts `notify-failure@<unit>`, which sends "home-server: <unit>
+  failed" and the last journal lines.
+- **Watched:** each restic leg's backup, prune and check unit (taken from
+  `services.restic.backups`, so a new leg is watched by itself) and
+  `postgresqlBackup-paperless`. Immich's nightly dump runs inside Immich and
+  has no unit: not watched yet.
+- **The USB leg is off** (`usbLeg = false` in `restic.nix`) until its disk is
+  plugged in. It would otherwise send the same message every night.
+- **Dead man → healthchecks.io**, alerts by email. Each watched unit
+  that succeeds pings `home-server-<unit>`; `ping-alive` pings
+  `home-server-alive` every 10 minutes. Checks are created by their first ping
+  (`?create=1`), so the only secret is the project's ping key
+  (`healthchecks_ping_key` in sops).
+
+What is left, in order:
+
+1. ~~Deploy and prove the failure half.~~ 2026-12-28: a job that fails on
+   purpose (`systemd-run --unit=alert-test -p
+   OnFailure=notify-failure@alert-test.service false`) started the notifier
+   and Telegram accepted the message. Walter to confirm it showed on the phone.
+2. ~~The healthchecks.io account, ping key, email integration.~~ Done
+   2026-12-28. `home-server-alive` was made by hand (10 minutes, 20 grace) and
+   gets the server's ping. The checks for the backup units appear with each
+   unit's first success.
+3. In healthchecks.io, set each check's period and grace: nightly backups 1 day
+   + a few hours, prune 1 week, check 1 month, `alive` 10 minutes + 20.
+4. Prove the dead man: stop a timer, the alarm arrives.
+5. NAS side: DSM's own notifications for scrub, SMART and volume state
+   (Control Panel → Notification), to an address Walter reads.
 
 - [ ] healthchecks.io checks created for every timer above, with sane grace periods
 - [ ] ntfy configured for immediate failures; delivery tested on a real device

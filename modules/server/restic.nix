@@ -21,6 +21,10 @@ let
   # The USB disk is ext4 with the label `restic-usb`.
   disk = "/mnt/restic-usb";
 
+  # Off until that disk is plugged in (ticket 13, the USB list): without it
+  # the leg fails every night, and alerting.nix would report it every night.
+  usbLeg = false;
+
   # Needs the Drive login in secrets/home-server.yaml as `rclone_conf` (ticket
   # 13, "Drive leg"): sops-nix fails the build on a declared secret that is not
   # in the file.
@@ -233,7 +237,9 @@ let
 in
 {
   config = lib.mkMerge [
-    {
+    { sops.secrets.restic_password = { }; }
+
+    (lib.mkIf usbLeg {
       fileSystems.${disk} = {
         device = "/dev/disk/by-label/restic-usb";
         fsType = "ext4";
@@ -247,8 +253,6 @@ in
           "x-systemd.idle-timeout=10min"
         ];
       };
-
-      sops.secrets.restic_password = { };
 
       environment.systemPackages = [
         usb.wrapper
@@ -264,7 +268,7 @@ in
       };
 
       systemd.services = usb.services;
-    }
+    })
 
     (lib.mkIf driveLeg {
       sops.secrets.rclone_conf = { };
