@@ -57,7 +57,7 @@ What is left, in order:
 1. ~~Deploy and prove the failure half.~~ 2026-12-28: a job that fails on
    purpose (`systemd-run --unit=alert-test -p
    OnFailure=notify-failure@alert-test.service false`) started the notifier
-   and Telegram accepted the message. Walter to confirm it showed on the phone.
+   and the message arrived on Walter's phone.
 2. ~~The healthchecks.io account, ping key, email integration.~~ Done
    2026-12-28. `home-server-alive` was made by hand (10 minutes, 20 grace) and
    gets the server's ping. The checks for the backup units appear with each
@@ -69,10 +69,10 @@ What is left, in order:
    (Control Panel → Notification), to an address Walter reads.
 
 - [ ] healthchecks.io checks created for every timer above, with sane grace periods
-- [ ] ntfy configured for immediate failures; delivery tested on a real device
+- [x] Immediate failures push to the phone (Telegram instead of ntfy); delivery tested on a real device — 2026-12-28
 - [ ] **Verified by deliberately breaking something** — disable a timer, confirm the alarm actually arrives
 - [ ] NAS-side signals (scrub, SMART) wired in — DSM notifications count if they reach you
 - [ ] Workspace pool threshold alert live
-- [ ] Tokens from sops-nix
+- [x] Tokens from sops-nix — 2026-12-28
 
 _Gap identified in review; see [05](../../issues/05-backup-topology.md#amendment--second-pass-2026-07-26)._
