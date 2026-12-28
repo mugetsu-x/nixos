@@ -5,17 +5,26 @@
   ...
 }:
 let
-  # restic (nas/build/issues/13), the USB leg: copy #2 of the 3-2-1, a nightly
-  # pull onto a disk of its own on this machine. The Drive leg and the rotated
-  # SSD are further `services.restic.backups` entries, each with its own repo.
+  # restic (nas/build/issues/13): two legs, each a `services.restic.backups`
+  # entry with a repo of its own, both pulled from the source. Never one repo
+  # copied to the other place: a bad read must not land in both.
   #
-  # The disk is ext4 with the label `restic-usb`; restic encrypts the repo
-  # itself. The repo is initialised by hand, once (`restic-usb init`), never by
-  # the unit: an `init` against an unplugged disk would create a repo on the
+  #   usb     copy #2, a disk of its own on this machine
+  #   gdrive  copy #3, Google Drive through rclone
+  #
+  # restic encrypts both repos itself, with the same password. A repo is
+  # initialised by hand, once (`restic-usb init`, `restic-gdrive init`), never
+  # by a unit: an `init` against an unplugged disk would create a repo on the
   # NVMe and back up into it.
-  disk = "/mnt/restic-usb";
-  repo = "${disk}/repo";
   passwordFile = config.sops.secrets.restic_password.path;
+
+  # The USB disk is ext4 with the label `restic-usb`.
+  disk = "/mnt/restic-usb";
+
+  # Needs the Drive login in secrets/home-server.yaml as `rclone_conf` (ticket
+  # 13, "Drive leg"): sops-nix fails the build on a declared secret that is not
+  # in the file.
+  driveLeg = true;
 
   # Everything behind NFS. Each must be a live mount before a snapshot is taken
   # (see nas-mount-guard in storage.nix). Add the `files` share here once it
@@ -46,9 +55,14 @@ let
   ];
 
   nasGuard = lib.getExe (
-    lib.findFirst (p: (p.name or "") == "nas-mount-guard") (throw "restic.nix needs nas-mount-guard from storage.nix")
-      config.environment.systemPackages
+    lib.findFirst (
+      p: (p.name or "") == "nas-mount-guard"
+    ) (throw "restic.nix needs nas-mount-guard from storage.nix") config.environment.systemPackages
   );
+
+  # ⚠️ Not optional. An unmounted share is an empty folder: restic would
+  # snapshot it, and the next prune would age out the real history.
+  sourceGuard = "${nasGuard} ${lib.escapeShellArgs nasPaths}";
 
   # Without the disk, ${disk} is an empty folder on the NVMe.
   usbGuard = pkgs.writeShellApplication {
@@ -66,138 +80,215 @@ let
       findmnt -rn -t ext4 --mountpoint ${disk} >/dev/null || {
         echo "restic-usb-guard: ${disk} is not the mounted backup disk" >&2; exit 1
       }
-      [ -f ${repo}/config ] || {
-        echo "restic-usb-guard: no restic repository at ${repo}" >&2; exit 1
+      [ -f ${disk}/repo/config ] || {
+        echo "restic-usb-guard: no restic repository at ${disk}/repo" >&2; exit 1
       }
     '';
   };
 
-  # The same repository and password as the nightly unit, for the units below
-  # and for a shell: `restic-usb snapshots`, `restic-usb restore …`.
-  resticUsb = pkgs.writeShellApplication {
-    name = "restic-usb";
-    runtimeInputs = [ pkgs.restic ];
-    text = ''
-      export RESTIC_REPOSITORY=${repo}
-      export RESTIC_PASSWORD_FILE=${passwordFile}
-      export RESTIC_CACHE_DIR=/var/cache/restic-backups-usb
-      exec restic "$@"
-    '';
+  # What one leg needs besides its nightly unit: a wrapper for a shell, the
+  # weekly retention and the monthly proof that the repo restores.
+  mkLeg =
+    {
+      name,
+      repository,
+      # A command that fails when the repository is not where it should be.
+      guard ? "true",
+      env ? { },
+      pruneAt,
+      checkAt,
+    }:
+    rec {
+      inherit repository;
+
+      # The same repository and password as the nightly unit:
+      # `restic-usb snapshots`, `restic-gdrive restore …`.
+      wrapper = pkgs.writeShellApplication {
+        name = "restic-${name}";
+        runtimeInputs = [
+          pkgs.restic
+          pkgs.rclone
+        ];
+        text = ''
+          export RESTIC_REPOSITORY=${repository}
+          export RESTIC_PASSWORD_FILE=${passwordFile}
+          export RESTIC_CACHE_DIR=/var/cache/restic-backups-${name}
+          ${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}\n") env)}
+          exec restic "$@"
+        '';
+      };
+
+      # A read of 5 % of the pack files, then a few random files per share
+      # restored and compared with the originals by hash.
+      check = pkgs.writeShellApplication {
+        name = "restic-${name}-check";
+        runtimeInputs = [
+          wrapper
+          pkgs.coreutils
+          pkgs.jq
+        ];
+        text = ''
+          ${guard}
+          ${sourceGuard}
+          restic-${name} check --read-data-subset=5%
+
+          compared=0 failed=0
+          for root in /documents/media /photos/library; do
+            while IFS= read -r file; do
+              # Deleted or replaced since the snapshot: nothing to compare with.
+              [ -f "$file" ] || continue
+              want=$(sha256sum < "$file")
+              have=$(restic-${name} dump latest "$file" | sha256sum)
+              compared=$((compared + 1))
+              if [ "$want" != "$have" ]; then
+                failed=$((failed + 1))
+                echo "restic-${name}-check: MISMATCH $file" >&2
+              fi
+            done < <(restic-${name} ls latest --recursive --json "$root" \
+              | jq -r 'select(.type == "file") | .path' | shuf -n 10)
+          done
+          echo "restic-${name}-check: $compared files restored and compared, $failed differ"
+          [ "$failed" -eq 0 ]
+        '';
+      };
+
+      # The nightly unit only adds (no pruneOpts). Retention is the weekly unit.
+      backup = {
+        inherit repository passwordFile;
+        initialize = false;
+        createWrapper = false; # `wrapper` above
+        paths = nasPaths ++ statePaths;
+        exclude = [
+          # Immich regenerates both from the library.
+          "/photos/thumbs"
+          "/photos/encoded-video"
+          "/var/lib/*/logs"
+          "/var/lib/*/logs.db*"
+          "/var/lib/*/MediaCover"
+          "/var/lib/*/Sentry"
+          "/var/lib/sabnzbd/Downloads" # incomplete downloads
+          "/var/lib/jellyfin/config/log"
+          "/var/lib/paperless/log"
+        ];
+        extraBackupArgs = [ "--exclude-caches" ];
+        backupPrepareCommand = ''
+          #!${pkgs.runtimeShell}
+          set -eu
+          ${sourceGuard}
+          ${guard}
+        '';
+      };
+
+      services = {
+        # Retention 7 daily, 8 weekly, 12 monthly, 5 yearly. Its own unit and
+        # its own log (`journalctl -u restic-usb-prune`): it is the one step
+        # that deletes. Grouped by host only, so adding a path to the backup
+        # does not start a second history that is never thinned.
+        "restic-${name}-prune" = {
+          description = "restic: apply retention to the ${name} repository and prune it";
+          startAt = pruneAt;
+          serviceConfig.Type = "oneshot";
+          script = ''
+            ${guard}
+            ${lib.getExe wrapper} forget --group-by host \
+              --keep-daily 7 --keep-weekly 8 --keep-monthly 12 --keep-yearly 5 --prune
+          '';
+        };
+
+        "restic-${name}-check" = {
+          description = "restic: verify the ${name} repository and restore a sample";
+          startAt = checkAt;
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = lib.getExe check;
+          };
+        };
+      };
+    };
+
+  usb = mkLeg {
+    name = "usb";
+    repository = "${disk}/repo";
+    guard = lib.getExe usbGuard;
+    pruneAt = "Sun 05:00";
+    checkAt = "*-*-01 06:00";
   };
 
-  # Proof that the repo restores: a read of 5 % of the pack files, then a few
-  # random files per share restored and compared with the originals by hash.
-  check = pkgs.writeShellApplication {
-    name = "restic-usb-check";
-    runtimeInputs = [
-      resticUsb
-      usbGuard
-      pkgs.coreutils
-      pkgs.jq
-    ];
-    text = ''
-      restic-usb-guard
-      ${nasGuard} ${lib.escapeShellArgs nasPaths}
-      restic-usb check --read-data-subset=5%
-
-      compared=0 failed=0
-      for root in /documents/media /photos/library; do
-        while IFS= read -r file; do
-          # Deleted or replaced since the snapshot: nothing to compare with.
-          [ -f "$file" ] || continue
-          want=$(sha256sum < "$file")
-          have=$(restic-usb dump latest "$file" | sha256sum)
-          compared=$((compared + 1))
-          if [ "$want" != "$have" ]; then
-            failed=$((failed + 1))
-            echo "restic-usb-check: MISMATCH $file" >&2
-          fi
-        done < <(restic-usb ls latest --recursive --json "$root" \
-          | jq -r 'select(.type == "file") | .path' | shuf -n 10)
-      done
-      echo "restic-usb-check: $compared files restored and compared, $failed differ"
-      [ "$failed" -eq 0 ]
-    '';
+  # The remote `gdrive:` is defined in the rclone config from sops: Walter's
+  # own OAuth client (the shared rclone one is rate-limited into uselessness)
+  # with scope `drive.file`, so this machine reaches only what rclone itself
+  # created in the Drive, nothing else in the account.
+  gdrive = mkLeg {
+    name = "gdrive";
+    repository = "rclone:gdrive:restic-home-server";
+    env = {
+      RCLONE_CONFIG = config.sops.secrets.rclone_conf.path;
+      # MiB, default 16. A quarter of the objects, which is what makes `check`
+      # and `prune` tolerable against Drive's paginated, rate-limited API.
+      RESTIC_PACK_SIZE = "64";
+    };
+    pruneAt = "Sun 07:00";
+    checkAt = "*-*-02 06:00";
   };
 in
 {
-  fileSystems.${disk} = {
-    device = "/dev/disk/by-label/restic-usb";
-    fsType = "ext4";
-    options = [
-      "noauto"
-      "nofail"
-      "noatime"
-      "x-systemd.automount"
-      "x-systemd.device-timeout=20s"
-      # Unmounted when idle, so the disk can spin down and survives an unplug.
-      "x-systemd.idle-timeout=10min"
-    ];
-  };
+  config = lib.mkMerge [
+    {
+      fileSystems.${disk} = {
+        device = "/dev/disk/by-label/restic-usb";
+        fsType = "ext4";
+        options = [
+          "noauto"
+          "nofail"
+          "noatime"
+          "x-systemd.automount"
+          "x-systemd.device-timeout=20s"
+          # Unmounted when idle, so the disk can spin down and survives an unplug.
+          "x-systemd.idle-timeout=10min"
+        ];
+      };
 
-  sops.secrets.restic_password = { };
+      sops.secrets.restic_password = { };
 
-  environment.systemPackages = [
-    resticUsb
-    usbGuard
-    check
+      environment.systemPackages = [
+        usb.wrapper
+        usb.check
+        usbGuard
+      ];
+
+      services.restic.backups.usb = usb.backup // {
+        timerConfig = {
+          OnCalendar = "03:30"; # after both database dumps
+          Persistent = true;
+        };
+      };
+
+      systemd.services = usb.services;
+    }
+
+    (lib.mkIf driveLeg {
+      sops.secrets.rclone_conf = { };
+
+      environment.systemPackages = [
+        gdrive.wrapper
+        gdrive.check
+      ];
+
+      services.restic.backups.gdrive = gdrive.backup // {
+        rcloneConfigFile = config.sops.secrets.rclone_conf.path;
+        timerConfig = {
+          OnCalendar = "04:30";
+          Persistent = true;
+        };
+      };
+
+      systemd.services = gdrive.services // {
+        # The module's unit has only ssh on its PATH.
+        restic-backups-gdrive = {
+          path = [ pkgs.rclone ];
+          environment.RESTIC_PACK_SIZE = "64";
+        };
+      };
+    })
   ];
-
-  services.restic.backups.usb = {
-    repository = repo;
-    inherit passwordFile;
-    initialize = false;
-    createWrapper = false; # `restic-usb` above is the wrapper
-    paths = nasPaths ++ statePaths;
-    exclude = [
-      # Immich regenerates both from the library.
-      "/photos/thumbs"
-      "/photos/encoded-video"
-      "/var/lib/*/logs"
-      "/var/lib/*/logs.db*"
-      "/var/lib/*/MediaCover"
-      "/var/lib/*/Sentry"
-      "/var/lib/sabnzbd/Downloads" # incomplete downloads
-      "/var/lib/jellyfin/config/log"
-      "/var/lib/paperless/log"
-    ];
-    extraBackupArgs = [ "--exclude-caches" ];
-    # ⚠️ Not optional. An unmounted share is an empty folder: restic would
-    # snapshot it, and the next prune would age out the real history.
-    backupPrepareCommand = ''
-      #!${pkgs.runtimeShell}
-      set -eu
-      ${nasGuard} ${lib.escapeShellArgs nasPaths}
-      ${lib.getExe usbGuard}
-    '';
-    # No pruneOpts: the nightly unit only adds. Retention is the weekly unit.
-    timerConfig = {
-      OnCalendar = "03:30"; # after both database dumps
-      Persistent = true;
-    };
-  };
-
-  # Retention 7 daily, 8 weekly, 12 monthly, 5 yearly. Its own unit and its own
-  # log (`journalctl -u restic-usb-prune`): it is the one step that deletes.
-  # Grouped by host only, so adding a path to the backup does not start a
-  # second history that is never thinned.
-  systemd.services.restic-usb-prune = {
-    description = "restic: apply retention to the USB repository and prune it";
-    startAt = "Sun 05:00";
-    serviceConfig.Type = "oneshot";
-    script = ''
-      ${lib.getExe usbGuard}
-      ${lib.getExe resticUsb} forget --group-by host \
-        --keep-daily 7 --keep-weekly 8 --keep-monthly 12 --keep-yearly 5 --prune
-    '';
-  };
-
-  systemd.services.restic-usb-check = {
-    description = "restic: verify the USB repository and restore a sample";
-    startAt = "*-*-01 06:00";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = lib.getExe check;
-    };
-  };
 }

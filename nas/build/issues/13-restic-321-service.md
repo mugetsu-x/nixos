@@ -69,9 +69,15 @@ person, `files/walter` + `files/anja`, so [20](20-file-sync.md) can adopt it),
 verify against 01's manifests, add `files` to the restic scope, **then** wipe A
 for the repo. C stays until an offsite copy exists.
 
-**USB leg written 2026-12-08, not deployed** (`modules/server/restic.nix`,
-imported in `hosts/home-server.nix`; the system builds). Nothing ran on the
-server: no disk is attached to it and the `files` share does not exist yet.
+**State on 2026-12-28: no backup has run yet.** The USB leg
+(`modules/server/restic.nix`, written 2026-12-08) went live with the Mealie
+rebuild on 2026-12-20. `restic-backups-usb` has failed every night since
+2026-12-21 and `restic-usb-prune` on 2026-12-27, both at the guard
+(`/mnt/restic-usb unreachable`): no disk is attached and no repo exists. The
+`files` share does not exist either (the NAS exports `data`, `photos`,
+`documents`). So the only copies besides the live NAS are evacuation copies A
+and C, frozen on 2026-10-05. Single copy today: every photo since the freeze,
+and the app state on the NVMe.
 
 - Disk: ext4, label `restic-usb`, automounted at `/mnt/restic-usb`, repo in
   `repo/`. Password: `restic_password` in `secrets/home-server.yaml`.
@@ -90,18 +96,74 @@ What is left, in order:
 1. Walter: create the `files` share on the NAS, exported like `documents`.
    Then restore the ~100 GB from `~/evac` on main-pc and verify (see below).
 2. Add `/files` to `nasPaths` and to `storage.nix`.
-3. Walter: plug disk A into home-server. Wipe it:
-   `mkfs.ext4 -L restic-usb /dev/sdX1`. Only after step 1 is verified.
+3. Walter: the disk. **Decided 2026-12-28: the SanDisk 1 TB SATA SSD, once its
+   USB adapter arrives**, not disk A. A keeps the evacuation tree untouched.
+   SMART-check the SSD first (`smartctl -a`), then
+   `mkfs.ext4 -L restic-usb /dev/sdX1`. It stays plugged into home-server:
+   with Drive as the offsite copy it is copy #2, no longer the rotated disk
+   of "Interim offsite" below. ~510 GB of 1 TB to start with; watch the fill
+   level.
 4. Deploy, then on home-server: `restic-usb init`,
    `systemctl start restic-backups-usb` (first run ~510 GB).
 5. Mount-guard proof and restore drill (`systemctl start restic-usb-check`,
    plus one real restore of a Paperless document into a scratch folder).
 6. Walter: the password into the password manager and on paper:
    `sops -d --extract '["restic_password"]' secrets/home-server.yaml`.
+   In Google Password Manager since 2026-12-28 (entry `restic.net`,
+   "home-server backup", with a restore note). **Paper copy still open.**
 7. Then `documents = true` in `modules/server/brain-inbox.nix` (Telegram photos
    and PDFs into Paperless; written and tested against a fake Paperless).
 
-Open: a failed run shows only in `journalctl` until alerting (14) exists.
+Open: a failed run shows only in `journalctl` until alerting (14) exists. The
+week of failed runs above went unnoticed for exactly that reason.
+
+## Drive leg
+
+**Decided 2026-12-28 (Walter):** the account is `u8509188731@gmail.com`, the
+format is a restic repo (restic encrypts before upload, so Google sees only
+ciphertext; same password as the USB repo). The Drive leg does not wait for the
+USB leg or the `files` share: it needs no hardware, and it is the first copy
+that covers the data that exists once.
+
+**Written and deployed 2026-12-28, first upload running** (`driveLeg = true` in
+`modules/server/restic.nix`). Tried
+against a local rclone remote named `gdrive`: init, backup, 64 MiB packs,
+`check`, sample dump, prune.
+
+- Repo `rclone:gdrive:restic-home-server`. The rclone config is one sops secret,
+  `rclone_conf`, the file as rclone wrote it.
+- `restic-backups-gdrive`, nightly 04:30, same paths, excludes and mount guard
+  as the USB leg. `restic-gdrive-prune` Sundays 07:00, `restic-gdrive-check` on
+  the 2nd of the month. `restic-gdrive <command>` in a root shell.
+- rclone's default `use_trash` stays on: packs deleted by a prune sit in the
+  Drive trash for 30 days, which is the backstop against a mistaken prune.
+
+The login, done 2026-12-28: Google Cloud project `nas-backup-519115` under
+`u8509188731@gmail.com`, OAuth client of type *Desktop app*, scope `drive.file`,
+app **in production** (*Testing* expires the login after 7 days). Production
+mode demands a homepage and a privacy policy URL on the Branding page:
+`https://pariggers.com` and `https://pariggers.com/privacy`, authorized domain
+`pariggers.com`. The account has 5 TiB, 99 GiB used. `rclone_conf` in sops is
+main-pc's `~/.config/rclone/rclone.conf`, byte for byte. To log in again:
+`rclone config reconnect gdrive:` on main-pc, then
+`jq -Rs . ~/.config/rclone/rclone.conf | sops set --value-stdin secrets/home-server.yaml '["rclone_conf"]'`
+and deploy. The login from 2026-11-04 (rclone's shared client ID, which stops
+working during 2026, scope `drive`) is kept as `rclone.conf.pre-own-client`;
+delete it once the first backup is in.
+
+What is left, in order:
+
+1. ~~Deploy, `restic-gdrive init`, start the first run.~~ Done 2026-12-28: repo
+   created, `restic-backups-gdrive` started by hand at 16:47, no speed cap.
+   ~410 GB at about 3.5 MiB/s over its first ten minutes, so a day and a half.
+   An interrupted run loses nothing that was uploaded: the 04:30 timer starts
+   it again and restic skips what is already there. Watch it with
+   `journalctl -fu restic-backups-gdrive`; it is finished when
+   `restic-gdrive snapshots` lists one.
+2. `systemctl start restic-gdrive-check`, then the offsite drill: restore from
+   Drive on main-pc, which has the same rclone config.
+3. ~~The repo password off the machine.~~ In Google Password Manager since
+   2026-12-28; the paper copy is step 6 of the USB list.
 
 - [ ] Nightly restic to both repos from `services.restic.backups`; DBs `pg_dump`'d first
 - [ ] **Mount guard proven:** unmount the NFS share, run the job, confirm it aborts instead of snapshotting an empty tree
@@ -115,6 +177,10 @@ Open: a failed run shows only in `journalctl` until alerting (14) exists.
 - [ ] Keys stored off the laptop (password manager + printed)
 
 ## Interim offsite: rotated SSD
+
+> **Superseded 2026-12-28.** The Drive leg is the offsite copy, and the SSD
+> becomes the USB leg's disk on home-server (step 3 of the USB list). Kept for
+> the reasoning.
 
 **Agreed 2026-11-04 (Walter).** Until the Drive leg exists there is no offsite
 copy. A spare **1 TB SATA SSD** on a USB adapter fills the gap. It is kept at

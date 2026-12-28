@@ -148,7 +148,22 @@ Black Friday is the time to look at an NZBGeek lifetime deal and a block account
 on a second backbone (not Omicron) for missing articles — see nas/build 04.
 Black Friday 2026 (11-27) is the last one before NZBGeek runs out.
 
-### Future improvement: an offsite copy
+### Backups: the Drive leg is uploading, the USB leg has no disk (2026-12-28)
+
+Detail and both step lists: [ticket 13](nas/build/issues/13-restic-321-service.md).
+
+- **Offline (USB leg):** deployed since 2026-12-20, fails every night at the
+  guard, because no disk is attached. Waiting on Walter: the `files` share on
+  the NAS, and the disk. Decided 2026-12-28: the SanDisk 1 TB SSD becomes the
+  USB leg's disk once its adapter arrives; disk A stays an evacuation copy.
+- **Online (Drive leg):** decided 2026-12-28: `u8509188731@gmail.com`, restic
+  repo through rclone. Deployed, repo created, **first upload started
+  2026-12-28** (~410 GB, about a day and a half). The repo password is in
+  Google Password Manager; a paper copy is still open. Left: confirm the first
+  snapshot, then the check and the restore drill (ticket 13, "Drive leg").
+- **Alerting (14)** is not built: a week of failed runs went unnoticed.
+
+### The offsite copy: history
 
 Deferred 2026-10-04 because the Google account situation is unsettled: the 5 TB
 lives on a personal `@gmail.com` account (made because Health/Gemini refuse the
@@ -165,14 +180,20 @@ anything long-lived belongs to pariggers.com (Tailscale does, ticket 07), and th
 offsite copy should not land on the gmail account's 5 TB unless that account is
 explicitly kept.
 
+**Settled 2026-12-28 (Walter):** the Drive leg goes on `u8509188731@gmail.com`.
+The `gdrive` remote on main-pc is that account: 5 TiB, 99 GiB used.
+
 **Interim offsite, agreed 2026-11-04:** a spare **1 TB SATA SSD**, rotated to
 another address. It's a stopgap until the Drive leg exists, not a replacement.
 Today's backup set is ~510 GB, so it fits for now. Detail and checklist:
 [ticket 13, "Interim offsite"](nas/build/issues/13-restic-321-service.md#interim-offsite-rotated-ssd).
 
+**Superseded 2026-12-28:** with the Drive leg running, the SSD is no longer
+rotated. It becomes the USB leg's disk on home-server.
+
 - [ ] Buy a bus-powered USB 3 → 2.5" SATA adapter (UASP, ASMedia ASM1153E/ASM235CM)
 - [ ] SMART-check the SSD (`smartctl -a`) before trusting it with anything
-- [ ] Wire it into 13 as a second restic target, then start the monthly swap
+- [ ] Format it as `restic-usb` and plug it into home-server (ticket 13, USB list)
 
 ## Remove the Enshrouded server once Walter stops playing
 
