@@ -95,6 +95,10 @@ film (Obsession 2026) went request → download → import → Jellyfin.
   3. **Then** wipe disk A (2 TB WD) and make it the restic USB target; first
      backup + restore drill.
   4. Keep C (`~/evac` on main-pc) until an offsite copy exists.
+  **Step 1 done 2026-12-28, narrower:** only Anja's folders (43 GB, without her
+  recycle bin) went into `files/anja`, verified against the manifest. Walter's
+  `3dprint` and `reports` and the alexandria books are not wanted (Walter) and
+  stay on A and C only. Step 3 changed too: the SanDisk SSD, not A (below).
   Note **copy B was never made** (01's box is unticked), so A and C are the
   only evac copies. Source size today: `/photos/library` 407 GB, DB dumps
   330 MB.
@@ -153,13 +157,13 @@ Black Friday 2026 (11-27) is the last one before NZBGeek runs out.
 Detail and both step lists: [ticket 13](nas/build/issues/13-restic-321-service.md).
 
 - **Offline (USB leg):** deployed since 2026-12-20, fails every night at the
-  guard, because no disk is attached. Waiting on Walter: the `files` share on
-  the NAS, and the disk. Decided 2026-12-28: the SanDisk 1 TB SSD becomes the
+  guard, because no disk is attached. The `files` share is restored and in the
+  backup scope. Waiting on Walter: the disk. Decided 2026-12-28: the SanDisk 1 TB SSD becomes the
   USB leg's disk once its adapter arrives; disk A stays an evacuation copy.
 - **Online (Drive leg):** decided 2026-12-28: `u8509188731@gmail.com`, restic
   repo through rclone. Deployed, repo created, **first upload started
   2026-12-28** (~410 GB, about a day and a half). The repo password is in
-  Google Password Manager; a paper copy is still open. Left: confirm the first
+  Google Password Manager and on paper. Left: confirm the first
   snapshot, then the check and the restore drill (ticket 13, "Drive leg").
 - **Alerting (14)** is not built: a week of failed runs went unnoticed.
 

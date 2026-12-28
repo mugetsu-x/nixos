@@ -69,6 +69,16 @@ person, `files/walter` + `files/anja`, so [20](20-file-sync.md) can adopt it),
 verify against 01's manifests, add `files` to the restic scope, **then** wipe A
 for the repo. C stays until an offsite copy exists.
 
+**Restored 2026-12-28, narrower than planned (Walter).** The `files` share
+exists (exported like `documents`, daily snapshots) and is mounted at `/files`.
+Into `files/anja` went `01_Ausbildung`, `04_Media/{Handarbeiten,Musik}`,
+`06_Freizeitstuff`, `07_Rezepte`, `08_Dokumente` and `DnD`: 3,254 files, 43 GB,
+copied from C and every file checked on the NAS against
+`evac-manifest2.full.sha256`, no mismatch. **Not restored, on Walter's word
+("we don't need any of those"):** `Walter/3dprint` (28 GB), `Walter/reports`,
+`docker/alexandria/books` and `Anja/#recycle` (18 GB). They exist only on A and
+C and go when those copies are retired. There is no `files/walter` yet.
+
 **State on 2026-12-28: no backup has run yet.** The USB leg
 (`modules/server/restic.nix`, written 2026-12-08) went live with the Mealie
 rebuild on 2026-12-20. `restic-backups-usb` has failed every night since
@@ -93,9 +103,11 @@ and the app state on the NVMe.
 
 What is left, in order:
 
-1. Walter: create the `files` share on the NAS, exported like `documents`.
-   Then restore the ~100 GB from `~/evac` on main-pc and verify (see below).
-2. Add `/files` to `nasPaths` and to `storage.nix`.
+1. ~~The `files` share, the restore from `~/evac`, verified.~~ Done 2026-12-28,
+   see "Restored" above.
+2. ~~Add `/files` to `nasPaths` and to `storage.nix`.~~ Done and deployed
+   2026-12-28; both legs and the monthly check's sample cover it. The Drive
+   leg's first run began before that, so `/files` is in its second snapshot.
 3. Walter: the disk. **Decided 2026-12-28: the SanDisk 1 TB SATA SSD, once its
    USB adapter arrives**, not disk A. A keeps the evacuation tree untouched.
    SMART-check the SSD first (`smartctl -a`), then
@@ -110,7 +122,7 @@ What is left, in order:
 6. Walter: the password into the password manager and on paper:
    `sops -d --extract '["restic_password"]' secrets/home-server.yaml`.
    In Google Password Manager since 2026-12-28 (entry `restic.net`,
-   "home-server backup", with a restore note). **Paper copy still open.**
+   "home-server backup", with a restore note). On paper too (Walter, 2026-12-28).
 7. Then `documents = true` in `modules/server/brain-inbox.nix` (Telegram photos
    and PDFs into Paperless; written and tested against a fake Paperless).
 
@@ -163,7 +175,7 @@ What is left, in order:
 2. `systemctl start restic-gdrive-check`, then the offsite drill: restore from
    Drive on main-pc, which has the same rclone config.
 3. ~~The repo password off the machine.~~ In Google Password Manager since
-   2026-12-28; the paper copy is step 6 of the USB list.
+   2026-12-28, and on paper.
 
 - [ ] Nightly restic to both repos from `services.restic.backups`; DBs `pg_dump`'d first
 - [ ] **Mount guard proven:** unmount the NFS share, run the job, confirm it aborts instead of snapshotting an empty tree
@@ -174,7 +186,7 @@ What is left, in order:
 - [ ] Monthly `restic check --read-data-subset=5%` + sample restore with hash comparison, on **both** repos
 - [ ] One real offsite drill completed from Drive to a clean machine
 - [ ] **Only then:** 01/02's evacuation copies retired — `gdrive:evac-2026-10` deleted, `~/evac/` on `main-pc` deleted, USB disk reformatted if reused
-- [ ] Keys stored off the laptop (password manager + printed)
+- [x] Keys stored off the laptop (password manager + printed) — 2026-12-28
 
 ## Interim offsite: rotated SSD
 

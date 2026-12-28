@@ -66,6 +66,15 @@ in
     options = mountOpts;
   };
 
+  # Everything personal that is neither a photo nor a Paperless document, one
+  # folder per person (`files/walter`, `files/anja`). Restored from the
+  # evacuation (13); the home of a file-sync service later (20).
+  fileSystems."/files" = {
+    device = "${nas}:/volume1/files";
+    fsType = "nfs";
+    options = mountOpts;
+  };
+
   environment.systemPackages = [ nasMountGuard ];
 
   # Containers: podman, GPU via CDI. Each service orders itself on its mounts

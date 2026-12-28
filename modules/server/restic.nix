@@ -27,11 +27,11 @@ let
   driveLeg = true;
 
   # Everything behind NFS. Each must be a live mount before a snapshot is taken
-  # (see nas-mount-guard in storage.nix). Add the `files` share here once it
-  # exists.
+  # (see nas-mount-guard in storage.nix).
   nasPaths = [
     "/photos"
     "/documents"
+    "/files"
   ];
 
   # App state on the NVMe that the flake cannot rebuild. Postgres never as
@@ -133,7 +133,7 @@ let
           restic-${name} check --read-data-subset=5%
 
           compared=0 failed=0
-          for root in /documents/media /photos/library; do
+          for root in /documents/media /photos/library /files; do
             while IFS= read -r file; do
               # Deleted or replaced since the snapshot: nothing to compare with.
               [ -f "$file" ] || continue
