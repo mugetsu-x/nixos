@@ -162,6 +162,14 @@ in
     fi
   '';
 
+  # And for the vault as a whole: Paperless's address and API token, used from
+  # every area, so the link sits at the root.
+  home.activation.brainEnv = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -d ${lib.escapeShellArg "${home}/brain"} ] && [ -e /run/secrets/brain_env ]; then
+      run ln -sfn /run/secrets/brain_env ${lib.escapeShellArg "${home}/brain/.env"}
+    fi
+  '';
+
   # The work repo shows up in the vault as ~/brain/work, so Obsidian browses both
   # in one window. It stays its own repo: the vault's .gitignore lists `/work`.
   # Only where both are cloned, and never over a real file or folder of that name.

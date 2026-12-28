@@ -6,8 +6,9 @@
 }:
 let
   # Photos and PDFs go to Paperless, and the inbox note carries the link. Off
-  # until restic (13) has passed its restore drill: before that, Paperless must
-  # not be the only home of a document. To switch on: put a Paperless API token
+  # only because the token is missing: the wait for restic (13) was dropped on
+  # 2026-12-28 (Walter); the photo stays on the phone until the restore drill
+  # has passed. To switch on: put a Paperless API token
   # into sops as `paperless_api_token` (Paperless → My Profile → API token),
   # then set this to true.
   documents = false;

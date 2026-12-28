@@ -24,4 +24,12 @@
     owner = config.local.user;
     mode = "0400";
   };
+
+  sops.secrets.brain_env = {
+    sopsFile = ../secrets/brain.yaml;
+    # What no single area owns: Paperless's address and Claude's API token
+    # (documents are filed from every area). Linked to ~/brain/.env.
+    owner = config.local.user;
+    mode = "0400";
+  };
 }
