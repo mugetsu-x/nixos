@@ -55,6 +55,10 @@ let
     "/var/lib/sabnzbd"
     "/var/lib/seerr"
     "/var/lib/jellyfin"
+    # The H2 database is copied live as well; Suwayomi writes a Mihon-format
+    # backup into backups/ every night, and that is the one to restore from.
+    # The chapters are on /data and, like films, not backed up.
+    "/var/lib/suwayomi"
     "/var/lib/enshrouded/server/savegame"
   ];
 

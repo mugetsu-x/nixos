@@ -68,6 +68,7 @@ modules/               system-level (NixOS options)
                        tailscale (plain tailnet node, key from sops),
                        storage (NFS mounts), media/arr/immich/paperless/homepage,
                        mealie (recipes and shopping list for the brain's diet area),
+                       suwayomi (manga; the jailbroken Kindle reads it over Wi-Fi),
                        brain-inbox (Telegram capture bot for the brain),
                        restic (backups: Google Drive, and a USB disk once it is there),
                        alerting (a failed backup unit messages Telegram),

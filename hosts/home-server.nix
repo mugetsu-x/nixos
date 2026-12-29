@@ -16,6 +16,7 @@
     ../modules/server/immich.nix
     ../modules/server/paperless.nix
     ../modules/server/mealie.nix
+    ../modules/server/suwayomi.nix
     ../modules/server/restic.nix
     ../modules/server/alerting.nix
     ../modules/server/tailscale.nix

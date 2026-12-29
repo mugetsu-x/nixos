@@ -103,6 +103,19 @@ in
         ];
       }
       {
+        Reading = [
+          {
+            # No login on Suwayomi, so no key: not `withWidget`.
+            Suwayomi = app "suwayomi" 4567 // {
+              widget = {
+                type = "suwayomi";
+                url = "http://localhost:4567";
+              };
+            };
+          }
+        ];
+      }
+      {
         Documents = [
           { Paperless = app "paperless-ngx" 28981; }
         ];

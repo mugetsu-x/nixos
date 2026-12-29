@@ -37,6 +37,8 @@ mealie. All on home-server. 15/17/19 hold data that exists nowhere else, so they
 wait for 13. 17 + 18 need one shared answer for HTTPS (tailscale serve?).
 20 (added 2026-10-07, not grilled): a Drive-like file service over the `files` share;
 same two gates (13, HTTPS).
+21 (added and grilled 2026-12-29): manga. Suwayomi on home-server, read on a
+jailbroken Kindle over Wi-Fi.
 ```
 
 ## The tickets
@@ -63,6 +65,7 @@ same two gates (13, HTTPS).
 | 18 | [Home Assistant: smart home](issues/18-home-assistant.md) *(idea, not grilled)* | 06, 08 |
 | 19 | [Mealie: recipes + meal planning](issues/19-mealie.md) *(idea, not grilled)* | 06, 13 for real use |
 | 20 | [Drive-like file service (Nextcloud / OpenCloud)](issues/20-file-sync.md) *(idea, not grilled)* | 13 for real use, HTTPS |
+| 21 | [Manga: Suwayomi + a jailbroken Kindle](issues/21-manga.md) *(working end to end 2026-12-29)* | 08 |
 
 ## Three things not to get wrong
 

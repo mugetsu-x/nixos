@@ -235,12 +235,19 @@ it stays only while someone actually plays. When that ends, undo all of it:
 ## 2. E-book library and download flow
 
 Not started. Wants a library plus a way to get books into it. Open questions:
-which reader (Calibre? Foliate?), whether a Kobo/Kindle is in the picture, and
-where the library lives on disk.
+which reader (Calibre? Foliate?) and where the library lives on disk
+(`/data/media/books` is free for it). The device is settled by section 3: a
+Kindle Paperwhite 2024, jailbroken, reading with KOReader, which also opens
+EPUB and browses an OPDS catalog over Wi-Fi.
 
 ## 3. Manga downloader
 
-Not started. Candidates to evaluate in nixpkgs.
+Suwayomi-Server on home-server, read on the jailbroken Kindle over Wi-Fi.
+Everything is in [nas/build/issues/21-manga.md](nas/build/issues/21-manga.md):
+the decisions, the jailbreak steps, the test, and what to try if the test
+disappoints. Working end to end since 2026-12-29 (`modules/server/suwayomi.nix`):
+a chapter downloaded on the server was read on the Kindle. Two small checks are
+left in the ticket.
 
 ## 4. Monitors and Hyprland behaviour
 
