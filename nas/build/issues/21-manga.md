@@ -56,6 +56,14 @@ TODO.md section 2).
 - **Deleting many files over that cable takes hours.** MTP deletes one object
   per request: 2,100 items took 95 minutes on 2026-12-29. For bulk file work
   use KOReader's SSH server and delete on the Kindle itself.
+- **The catalog fetches one chapter at a time.** KOReader has no "download
+  all", and its catalog sync does not work here: Suwayomi lists each chapter
+  as a sub-page, not a file. A whole series goes over by the one-off copy
+  below, or with `suwayomi.koplugin` (50 chapters per tap).
+- **Do not read while a big copy to the Kindle runs.** On 2026-12-29 KOReader
+  stopped answering and then asked the Kindle's power service for the battery
+  state about 450 times a second until it was killed (`kill <pid of
+  reader.lua>` over SSH; it came back by itself).
 - **The Kindle keeps a `<book>.sdr` folder per book and does not remove it with
   the book.** `documents/` held 364 books and 1,645 of these folders.
 
@@ -89,6 +97,22 @@ are gone; 581 MB used. Kept: KOReader and its launcher (`documents/KOReader.sh`)
 the jailbreak files, the dictionaries, `My Clippings.txt`. One `.sdr` folder
 under `documents/Downloads/Items01` ("ADHD 2.0") stayed: a file name in it is
 too long to address over MTP.
+
+A whole series at once, as done 2026-12-29 for Sakamoto Days (284 chapters)
+and Berserk (403), 6.8 GB in 73 minutes over Wi-Fi:
+1. In KOReader: gear tab, Network, SSH server, with "Login without password"
+   ticked (no key is on the Kindle). Port 2222; root; an empty password.
+   Anyone on the Wi-Fi can log in while it runs: stop it afterwards and untick
+   the option.
+2. On home-server: `tar -chf - <series folders> | ssh -p 2222 root@<kindle>
+   'cd /mnt/us/manga && tar xvf -'`. `/mnt/us` is the storage the cable shows;
+   `manga/` is outside `documents/`, so Amazon's reader does not index it.
+3. The files were renamed on the way to `<position> <chapter name>.cbz`, the
+   position (`sourceOrder` in Suwayomi's GraphQL API) zero-padded: on the
+   server a series mixes `Official_` and `Unknown_` prefixes, and Berserk has
+   16 prologue chapters before chapter 1, so the server's names sort wrongly.
+   Done with a folder of links named that way and `tar -h`.
+The copies are plain files: nothing is reported back to Suwayomi.
 
 **The test** (decides whether this ticket is done or goes down the ladder):
 one real chapter, picked on the Kindle, fetched over Wi-Fi. Judge page-turn
