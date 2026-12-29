@@ -53,6 +53,11 @@ TODO.md section 2).
   replug or a Kindle reboot), then `jmtpfs <dir>` from `nix shell
   nixpkgs#jmtpfs`. Permanent: `services.udev.packages = [ pkgs.libmtp.out ]`.
   Not needed for reading: that is all Wi-Fi.
+- **Deleting many files over that cable takes hours.** MTP deletes one object
+  per request: 2,100 items took 95 minutes on 2026-12-29. For bulk file work
+  use KOReader's SSH server and delete on the Kindle itself.
+- **The Kindle keeps a `<book>.sdr` folder per book and does not remove it with
+  the book.** `documents/` held 364 books and 1,645 of these folders.
 
 **The Kindle:** Paperwhite 12th generation (2024, 16 GB). Jailbroken
 2026-12-29 on firmware 5.19.3.0.1 with SpiderCat (`jb.sh v2.7.0`); KOReader
@@ -77,6 +82,13 @@ Sleep screen: KOReader draws its own while it is open (gear tab, Screen, Sleep
 screen: the current cover, one image, a random image from a folder, or reading
 progress). A lock screen for the whole Kindle was not installed: the package
 list KPM installs from has none, and tweaks from elsewhere can brick it.
+
+Emptied 2026-12-29 for a fresh start: the old Calibre library (364 books and
+chapters, 11 GB), its `.sdr` folders, Calibre's metadata and the test chapter
+are gone; 581 MB used. Kept: KOReader and its launcher (`documents/KOReader.sh`),
+the jailbreak files, the dictionaries, `My Clippings.txt`. One `.sdr` folder
+under `documents/Downloads/Items01` ("ADHD 2.0") stayed: a file name in it is
+too long to address over MTP.
 
 **The test** (decides whether this ticket is done or goes down the ladder):
 one real chapter, picked on the Kindle, fetched over Wi-Fi. Judge page-turn
