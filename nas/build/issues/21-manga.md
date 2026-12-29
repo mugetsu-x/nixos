@@ -73,6 +73,11 @@ installed through KPM. How it was done, for the next time:
    is open, or the OPDS plugin is off (tools tab, More tools, Plugin
    management).
 
+Sleep screen: KOReader draws its own while it is open (gear tab, Screen, Sleep
+screen: the current cover, one image, a random image from a folder, or reading
+progress). A lock screen for the whole Kindle was not installed: the package
+list KPM installs from has none, and tweaks from elsewhere can brick it.
+
 **The test** (decides whether this ticket is done or goes down the ladder):
 one real chapter, picked on the Kindle, fetched over Wi-Fi. Judge page-turn
 speed and image quality, and whether KOReader's "open next file" at the end of
@@ -105,6 +110,7 @@ boxes below.
       2026-12-29: `MangaDex (ALL)/Oyasumi Punpun/[tr] Uploaded by zrubis_Vol.1 Ch.1.cbz`,
       5 MB, owned 1024:100. That one is Turkish: "MangaDex (ALL)" lists every
       language, so pick the English chapters or use the English source.
+      Deleted again the same day.
 - [x] Kindle jailbroken, KOReader installed — 2026-12-29
 - [x] The test above — 2026-12-29: One Piece ch. 1203 (Weeb Central, EN)
       fetched through the catalog and read; "works" (Walter). The fallback

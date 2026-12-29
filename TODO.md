@@ -234,11 +234,22 @@ it stays only while someone actually plays. When that ends, undo all of it:
 
 ## 2. E-book library and download flow
 
-Not started. Wants a library plus a way to get books into it. Open questions:
-which reader (Calibre? Foliate?) and where the library lives on disk
-(`/data/media/books` is free for it). The device is settled by section 3: a
-Kindle Paperwhite 2024, jailbroken, reading with KOReader, which also opens
-EPUB and browses an OPDS catalog over Wi-Fi.
+Not started, and put off to a session of its own (Walter, 2026-12-29, at the
+end of the manga work). Wants a library plus a way to get books into it. Not
+grilled; nothing below is decided except the device.
+
+What that session starts from:
+- **The device is settled by section 3:** a Kindle Paperwhite 2024, jailbroken,
+  reading with KOReader, which also opens EPUB and browses an OPDS catalog over
+  Wi-Fi. So the manga shape (a server with a catalog, picked on the Kindle, no
+  cable, no conversion) is the first candidate for books too.
+- **Open:** what serves the library (Calibre? Calibre-Web? Kavita?), how books
+  get into it, and where it lives on disk (`/data/media/books` is free for it).
+- **The cable is not ready.** main-pc cannot open the Kindle over USB without a
+  one-off `setfacl` (ticket 21, "Things that will bite"). If the book flow wants
+  the cable, the udev rule named there goes into main-pc's config first.
+- **Rules for the Kindle** are in ticket 21: no factory reset, no firmware
+  update.
 
 ## 3. Manga downloader
 
