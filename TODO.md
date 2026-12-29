@@ -115,9 +115,9 @@ film (Obsession 2026) went request → download → import → Jellyfin.
   (tailscale serve?). **20, a Drive-like file service** (Nextcloud vs
   OpenCloud over the `files` share) added 2026-10-07, also not grilled.
 - **22, Yamtrack** (the log and backlog of what was watched, read and played):
-  grilled and built 2026-12-29 (`modules/server/yamtrack.nix`), **waiting for
-  the deploy**. Then the account, and after that the backfill from Walter's
-  Excel lists, one media type per session. Steps and rules in
+  grilled, built and deployed 2026-12-29 (`modules/server/yamtrack.nix`),
+  `http://home-server:8000`. Left: the account, and after that the backfill
+  from Walter's Excel lists, one media type per session. Steps and rules in
   [ticket 22](nas/build/issues/22-yamtrack.md).
 - **Gotchas learned.** SABnzbd's in-app Restart does not survive in a container:
   `systemctl restart podman-sabnzbd`. A release with a foreign title (e.g.
