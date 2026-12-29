@@ -59,6 +59,9 @@ let
     # backup into backups/ every night, and that is the one to restore from.
     # The chapters are on /data and, like films, not backed up.
     "/var/lib/suwayomi"
+    # SQLite, copied live like the arr apps. Yamtrack's own CSV export
+    # (Settings, Export) is the second way out.
+    "/var/lib/yamtrack"
     "/var/lib/enshrouded/server/savegame"
   ];
 

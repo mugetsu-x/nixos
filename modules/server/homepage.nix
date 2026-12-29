@@ -71,7 +71,7 @@ in
       layout = {
         Media = {
           style = "row";
-          columns = 3;
+          columns = 4;
         };
         Downloads = {
           style = "row";
@@ -92,6 +92,8 @@ in
           }
           { Seerr = withWidget "jellyseerr" 5055 { }; }
           { Immich = withWidget "immich" 2283 { version = 2; }; }
+          # Homepage has no widget for it.
+          { Yamtrack = app "yamtrack" 8000; }
         ];
       }
       {

@@ -1,79 +1,115 @@
 # 22 — Yamtrack (media tracker)
 
 **What to build:** [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) on
-`home-server`: one place that records what was watched, read and played
-(films, series, anime, manga, games, books, comics, board games), with scores,
-status, progress and a history per title.
+`home-server`: the log of what was watched, read and played, and the backlog
+of what comes next. Films, series, anime, manga, games, books, comics, board
+games; each with status, rating, comment and dates.
 
-Added 2026-12-29 as a wish (Walter); **not grilled yet, not started**. The
-facts below were read from upstream's README and docs on that day (release
-v0.27.0, 2026-12-28); nothing was run.
+Grilled 2026-12-29 (Walter). One user, everything entered by hand or imported
+from Walter's own lists. Nothing reports to it.
 
-**Shape (proposal):**
-- `modules/server/yamtrack.nix`: the upstream container
-  (`ghcr.io/fuzzygrim/yamtrack`) at a pinned tag. nixpkgs 26.05 has neither a
-  package nor a module, so there is no native route.
-- It needs a Redis next to it (upstream's compose file runs `redis:8-alpine`).
-- Database: SQLite, upstream's default and "enough for most personal
-  installs". It is one directory, `/yamtrack/db` in the container, so
-  `/var/lib/yamtrack` on the NVMe. Postgres is possible (`DB_HOST` and
-  friends) but nothing here asks for it.
-- Web UI on port 8000, LAN and tailnet only, like everything else.
-- `SECRET` (Django's signing key) from sops (`secrets/home-server.yaml`). The
-  image reads `SECRET_FILE`, so the key never has to be in the environment.
-- Fixed in Nix: `TZ`, `REGISTRATION=False` once the accounts exist. The
-  metadata sources (TMDB, MyAnimeList, IGDB, Hardcover, ComicVine) work with
-  the keys the image ships.
-- Homepage: a tile; check whether Homepage has a widget for it.
+**Shape:**
+- `modules/server/yamtrack.nix`: the upstream container at a pinned tag
+  (`0.27.0`), host network, port 8000, login required. nixpkgs 26.05 has
+  neither a package nor a module.
+- Redis: a native instance of its own (`services.redis.servers.yamtrack`,
+  localhost:6380) for the cache and the job queue. Nothing in it is backed up.
+- Database: SQLite in `/var/lib/yamtrack` on the NVMe.
+- Fixed in Nix: registration closed, a browser login lasts a year, timezone.
+  The signing key comes from sops (`yamtrack_secret`).
+- Metadata in English (`TMDB_LANG` left at its default). It is one language
+  for the whole install and only affects films and series.
+- Homepage: a plain tile in "Media". Homepage has no widget for it.
+- Reached as `http://home-server:8000` on the LAN and the tailnet. No HTTPS.
+
+**First start:** registration is closed, so the account is made on the server:
+
+```
+ssh -t root@home-server podman exec -it -u abc yamtrack python manage.py createsuperuser
+```
+
+It asks for a name and a password. Anja's account, if she ever wants one, is
+made the same way.
 
 **Things that will bite:**
-- **Host port 6379 is taken.** Immich's valkey runs on the host network at the
-  default port (`modules/server/immich.nix`). A second Redis on the host
-  network needs another port and a matching `REDIS_URL`, or the two Yamtrack
-  containers get a podman network of their own instead of `--network=host`.
-  Sharing Immich's valkey (`REDIS_PREFIX` exists for that) ties two unrelated
-  services together; avoid it.
-- **Port 8000 inside the container is nginx.** On the host network that is the
-  host's port 8000 (free on 2026-12-29); `YAMTRACK_INTERNAL_PORT` moves it.
-- **The container writes as `PUID`/`PGID`, default 1000.** The tmpfiles rule
-  for `/var/lib/yamtrack` must name that uid (the rule from TODO.md's
-  "Gotchas learned"), and the sops secret must be readable by it.
-- **The shipped IGDB, Hardcover and ComicVine keys are shared and
-  rate-limited.** Upstream recommends own keys for games, books and comics.
-  They would go into sops as well (`*_FILE` variants exist for all of them).
-- **Trakt import by username needs an own Trakt application** (`TRAKT_API`):
-  the shared client id no longer works. The zip export from Trakt's website
-  imports without any setup.
-- **Private-profile imports (Trakt, AniList) are OAuth with an `https://`
-  redirect URI.** That is the same HTTPS question as 17, 18 and 20. Public
-  profiles and file imports do not need it.
-- **Behind a reverse proxy `URLS` must match the browser's origin exactly**, or
-  every form answers `403 Forbidden`. Not needed for plain
-  `http://home-server:8000`.
-- **Watched state from Jellyfin arrives by webhook**, so Jellyfin needs its
-  Webhook plugin pointed at a URL from Yamtrack's settings. Check upstream's
-  instructions when building; this was not read in detail.
-- **Manga read on the Kindle is invisible to it.** KOReader fetches chapters
-  over OPDS and reports nothing back ([21](21-manga.md)). Whether Suwayomi can
-  feed Yamtrack at all (through a tracker such as AniList, which Yamtrack can
-  import from on a schedule) is unchecked.
+- **A CSV row with only a title gets the first search hit.** The lookup has
+  no year, so a remake or a same-named book is matched wrongly and nothing
+  warns. Hence the ID matching under "Backfill".
+- **Games, books and comics are looked up with keys the image ships**, shared
+  by every install and rate-limited. An import that hits the limit is run
+  again: mode "new" only adds what is missing. If that gets tedious, own keys
+  (IGDB, Hardcover, ComicVine: three free sign-ups) go into sops; the image
+  reads `IGDB_ID`, `IGDB_SECRET`, `HARDCOVER_API` (with the `Bearer ` prefix)
+  and `COMICVINE_API`.
+- **Changing `yamtrack_secret` logs every browser out.**
+- **Host port 6379 is Immich's valkey**, which is why Yamtrack's Redis is on
+  6380. On the host network the image also takes 23847 (gunicorn, behind its
+  nginx on 8000); the firewall opens only 8000.
+- **The image writes as uid 1000** (`PUID`/`PGID` default). The tmpfiles rule
+  for `/var/lib/yamtrack` names that uid, as TODO.md's "Gotchas learned" asks.
+- **Private-profile imports from Trakt or AniList need `https://`.** Not
+  planned; public profiles and file imports work over plain http.
 
-**Open questions:**
-- Who uses it: Walter only, or an account for Anja too?
-- Which media types matter? Films and series from Jellyfin, manga, games,
-  books: each has its own source and its own way in.
-- Is there history to import (Trakt, MyAnimeList, AniList, Kitsu, Simkl,
-  Steam, a CSV)?
-- Automatic tracking from Jellyfin: wanted, or is marking by hand the point?
-- Release calendar and notifications: Yamtrack sends through Apprise, which
-  speaks Telegram. Wanted, and through the bot from [14](14-alerting.md)?
-- Does the brain read from it (the API is off by default and "still in
-  development")?
+**Backfill** (second part, after the service runs; one media type per session):
+1. Claude hands Walter one Excel template per type. Common columns: title,
+   year, status, rating, comment, date. Books and comics also get an author.
+   Series are one row per show with a "seasons" column ("all", "1-3") and one
+   rating for the show; a season rated on its own is a row of its own.
+2. Walter fills them. The files stay out of this repo (it is public); he
+   names the path when a session starts. German titles are fine.
+3. Claude resolves every row to its database ID (year or author decides
+   between candidates), through Yamtrack's own search on the server, and shows
+   Walter only the uncertain matches.
+4. Claude writes Yamtrack's CSV
+   ([format](https://fuzzygrim.github.io/Yamtrack/release/media-imports/#yamtrack-csv-format))
+   and it is imported in mode "new".
 
-**Backup:** `/var/lib/yamtrack` goes into [13](13-restic-321-service.md)'s
-`statePaths` in the same change. The tracking history exists nowhere else.
-Yamtrack also exports everything to one CSV, which imports back.
+Rules for the lists:
+- **Status:** empty means completed; "planning" puts the title on the backlog.
+- **Rating:** 1 to 10, halves allowed. That is what Yamtrack stores.
+- **Date:** optional. Empty stays empty; a bare year is stored as 1 January of
+  that year. Nothing gets the import day.
+- **Language:** Yamtrack has no field for it. A German film is found by its
+  German title and shown under its English one; anything worth remembering
+  about the language goes into the comment.
+- **Untested:** whether a show imported as completed fills in its seasons and
+  episodes by itself. The first series import starts with one show.
+
+**Backup:** `/var/lib/yamtrack` is in [13](13-restic-321-service.md)'s
+`statePaths`. The history exists nowhere else, so until 13's restore drill
+has passed: after a big backfill session, download Yamtrack's CSV export
+(Settings, Export) to `main-pc`. It imports back completely.
+
+**Later, not built:** release notifications (Yamtrack sends through Apprise,
+which speaks Telegram); own metadata keys; a connection to the brain (the API
+is off, upstream calls it "still in development").
 
 **Blocked by:** 06. Nothing on the NAS is involved.
 
-**Status:** idea, not grilled
+**Status:** built 2026-12-29, waiting for the deploy.
+
+- [ ] Deployed; `http://home-server:8000` shows the login page
+- [ ] Account created
+- [ ] One title added by hand is still there after
+      `systemctl restart podman-yamtrack`
+- [ ] Homepage shows the tile, with its status dot
+- [ ] The first backup after the deploy contains `/var/lib/yamtrack`
+- [ ] Backfill templates handed over
+- [ ] Backfilled: films, series, anime, manga, games, books, comics, board games
+
+## Decisions (Walter, 2026-12-29)
+
+- **Log and backlog now; release notifications later.**
+- **All media types, by hand.** No Steam import, and no detour over AniList to
+  get manga out of Suwayomi: it would still miss what is read on the Kindle.
+- **No Jellyfin webhook.** It logs every play on the server as Walter's, and
+  the family watches there too.
+- **Starts empty.** No import from another service; the backfill comes from
+  Walter's own Excel lists.
+- **One account, registration closed, login kept.** Automatic login would put
+  anyone on the Wi-Fi into the account.
+- **SQLite, a native Redis of its own, plain http.** Postgres, a shared Redis
+  and HTTPS were each more machinery for no gain here.
+- **The shipped metadata keys until they get in the way.**
+- **English metadata.** About 80% of what Walter consumes is in English.
+- **The brain stays unconnected.**
