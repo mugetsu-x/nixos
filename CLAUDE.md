@@ -69,6 +69,7 @@ modules/               system-level (NixOS options)
                        storage (NFS mounts), media/arr/immich/paperless/homepage,
                        mealie (recipes and shopping list for the brain's diet area),
                        suwayomi (manga; the jailbroken Kindle reads it over Wi-Fi),
+                       yamtrack (log and backlog of what was watched, read, played),
                        brain-inbox (Telegram capture bot for the brain),
                        restic (backups: Google Drive, and a USB disk once it is there),
                        alerting (a failed backup unit messages Telegram),
