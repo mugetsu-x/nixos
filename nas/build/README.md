@@ -68,7 +68,7 @@ watched, read and played. On home-server, nothing on the NAS.
 | 19 | [Mealie: recipes + meal planning](issues/19-mealie.md) *(idea, not grilled)* | 06, 13 for real use |
 | 20 | [Drive-like file service (Nextcloud / OpenCloud)](issues/20-file-sync.md) *(idea, not grilled)* | 13 for real use, HTTPS |
 | 21 | [Manga: Suwayomi + a jailbroken Kindle](issues/21-manga.md) *(working end to end 2026-12-29)* | 08 |
-| 22 | [Yamtrack: media tracker](issues/22-yamtrack.md) *(deployed 2026-12-29; backfill after)* | 06 |
+| 22 | [Yamtrack: media tracker](issues/22-yamtrack.md) *(running since 2026-12-29; backfill open)* | 06 |
 
 ## Three things not to get wrong
 

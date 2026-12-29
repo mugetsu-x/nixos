@@ -86,12 +86,14 @@ is off, upstream calls it "still in development").
 
 **Blocked by:** 06. Nothing on the NAS is involved.
 
-**Status:** deployed 2026-12-29. Left: the account, then the open boxes below.
+**Status:** running since 2026-12-29, with Walter's account. Left: the backup
+check and the backfill, which is for another session.
 
 - [x] Deployed 2026-12-29; `http://home-server:8000` shows the login page
-- [ ] Account created
-- [ ] One title added by hand is still there after
-      `systemctl restart podman-yamtrack`
+- [x] Account created (Walter, 2026-12-29)
+- [x] One title added by hand is still there after
+      `systemctl restart podman-yamtrack` (2026-12-29: two test series with
+      five seasons, same counts before and after)
 - [x] Homepage lists the tile (2026-12-29, from its API; not looked at in a browser)
 - [ ] The first backup after the deploy contains `/var/lib/yamtrack`
 - [ ] Backfill templates handed over
