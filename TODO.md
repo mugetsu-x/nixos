@@ -118,8 +118,8 @@ film (Obsession 2026) went request → download → import → Jellyfin.
   grilled, built and deployed 2026-12-29 (`modules/server/yamtrack.nix`),
   `http://home-server:8000`, account made, `/var/lib/yamtrack` in the Drive
   backup since 2026-12-30. Left: the backfill from Walter's Excel
-  lists, one media type per session (templates handed over 2026-12-30, in
-  `~/Documents/yamtrack-backfill/`; next: Walter fills one). Steps and rules in
+  lists (templates in `~/Documents/yamtrack-backfill/`, parked 2026-12-30:
+  Walter enters by hand instead; their finish dates set from his list). Steps and rules in
   [ticket 22](nas/build/issues/22-yamtrack.md).
 - **Gotchas learned.** SABnzbd's in-app Restart does not survive in a container:
   `systemctl restart podman-sabnzbd`. A release with a foreign title (e.g.

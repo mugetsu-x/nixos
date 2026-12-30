@@ -101,9 +101,18 @@ is off, upstream calls it "still in development").
 
 **Blocked by:** 06. Nothing on the NAS is involved.
 
-**Status:** running since 2026-12-29, with Walter's account. Templates handed
-over 2026-12-30, in the Drive backup since the same day. Left: the backfill
-itself once Walter has filled a list (one type per session).
+**Status:** running since 2026-12-29, with Walter's account, in the Drive backup
+since 2026-12-30. Templates handed over 2026-12-30, then parked the same day:
+Walter enters the titles by hand in the app instead (about 140 so far).
+
+**Dates of the hand-entered titles (2026-12-30):** the app stamps "completed"
+with the moment of entry. Walter gave the real year for each of the 67 entries
+and for Mr. Robot, and they were set in the database: a bare year is 1 January
+of that year, as in the rules above. Nothing is left on the 1 January 2010
+placeholder used in between. "Watched, want to watch again" is two entries
+for the same title, one Completed and one Planning (No Country for Old Men,
+Cowboy Bebop, Reservoir Dogs). Walter looked the result over in the app the
+same day.
 
 - [x] Deployed 2026-12-29; `http://home-server:8000` shows the login page
 - [x] Account created (Walter, 2026-12-29)
