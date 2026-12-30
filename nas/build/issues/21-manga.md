@@ -66,6 +66,15 @@ TODO.md section 2).
   reader.lua>` over SSH; it came back by itself).
 - **The Kindle keeps a `<book>.sdr` folder per book and does not remove it with
   the book.** `documents/` held 364 books and 1,645 of these folders.
+- **Pages that slip, each one cut off and continued on the next screen, are
+  KOReader's continuous view mode.** A tap scrolls one screen, not one page.
+  Bottom menu, View mode: page; long-press it to make it the default, since
+  every chapter is its own file. Seen 2026-12-30 in Sakamoto Days.
+- **Keep alive can stay in force with its box unticked.** On 2026-12-30 the
+  power button no longer put the Kindle to sleep and the box (tools tab, More
+  tools, Keep alive) was empty. Ticking it and unticking it again fixed it.
+  Probably left over from the big copy the day before, when KOReader was
+  killed with Keep alive on.
 
 **The Kindle:** Paperwhite 12th generation (2024, 16 GB). Jailbroken
 2026-12-29 on firmware 5.19.3.0.1 with SpiderCat (`jb.sh v2.7.0`); KOReader
@@ -103,7 +112,8 @@ and Berserk (403), 6.8 GB in 73 minutes over Wi-Fi:
 1. In KOReader: gear tab, Network, SSH server, with "Login without password"
    ticked (no key is on the Kindle). Port 2222; root; an empty password.
    Anyone on the Wi-Fi can log in while it runs: stop it afterwards and untick
-   the option.
+   the option. Keep alive (tools tab, More tools) keeps the Kindle awake for
+   the copy; untick it afterwards too.
 2. On home-server: `tar -chf - <series folders> | ssh -p 2222 root@<kindle>
    'cd /mnt/us/manga && tar xvf -'`. `/mnt/us` is the storage the cable shows;
    `manga/` is outside `documents/`, so Amazon's reader does not index it.
