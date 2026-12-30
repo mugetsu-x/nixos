@@ -138,7 +138,7 @@ ciphertext; same password as the USB repo). The Drive leg does not wait for the
 USB leg or the `files` share: it needs no hardware, and it is the first copy
 that covers the data that exists once.
 
-**Written and deployed 2026-12-28, first upload running** (`driveLeg = true` in
+**Written and deployed 2026-12-28, first upload finished 2026-12-30** (`driveLeg = true` in
 `modules/server/restic.nix`). Tried
 against a local rclone remote named `gdrive`: init, backup, 64 MiB packs,
 `check`, sample dump, prune.
@@ -161,8 +161,8 @@ main-pc's `~/.config/rclone/rclone.conf`, byte for byte. To log in again:
 `rclone config reconnect gdrive:` on main-pc, then
 `jq -Rs . ~/.config/rclone/rclone.conf | sops set --value-stdin secrets/home-server.yaml '["rclone_conf"]'`
 and deploy. The login from 2026-11-04 (rclone's shared client ID, which stops
-working during 2026, scope `drive`) is kept as `rclone.conf.pre-own-client`;
-delete it once the first backup is in.
+working during 2026, scope `drive`) was kept as `rclone.conf.pre-own-client`
+until the first backup was in; deleted 2026-12-30.
 
 What is left, in order:
 
@@ -172,7 +172,14 @@ What is left, in order:
    An interrupted run loses nothing that was uploaded: the 04:30 timer starts
    it again and restic skips what is already there. Watch it with
    `journalctl -fu restic-backups-gdrive`; it is finished when
-   `restic-gdrive snapshots` lists one.
+   `restic-gdrive snapshots` lists one. **Finished 2026-12-30 00:53:** snapshot
+   `87a74087`, 466.7 GiB in 32 hours, 455 GiB stored. The 04:30 timer made
+   `4d720861` the same night: 510 GiB, 34 GiB added, 3 h 11 min, because it
+   found no parent snapshot and read every file: the first run's path list had
+   no `/files`, `/var/lib/suwayomi` or `/var/lib/yamtrack` yet, and restic
+   only takes a parent with the same paths. Those three are the 34 GiB. So
+   the `files` share has been offsite since `4d720861`, not `87a74087`. No
+   failed units.
 2. `systemctl start restic-gdrive-check`, then the offsite drill: restore from
    Drive on main-pc, which has the same rclone config.
 3. ~~The repo password off the machine.~~ In Google Password Manager since

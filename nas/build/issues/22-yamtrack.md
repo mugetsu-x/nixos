@@ -75,6 +75,21 @@ Rules for the lists:
 - **Untested:** whether a show imported as completed fills in its seasons and
   episodes by itself. The first series import starts with one show.
 
+The templates as handed over (2026-12-30):
+- **Row 2 is an example.** Its comment reads "example row, delete me"; a row
+  that still carries that comment is skipped.
+- **Anime has the "seasons" column too.** MyAnimeList, the source for anime,
+  lists every season and film as an entry of its own, so a bare show title
+  does not say which ones were seen.
+- **Only the film and series search returns a year.** For the other types the
+  year or author of each candidate comes from its metadata, one lookup per
+  candidate (`services.get_media_metadata`); with the shipped keys that is
+  where the rate limit will show first.
+- **Board games are `media_type` "boardgame", `source` "bgg".** The CSV
+  documentation lists neither; `app/models.py` in the image does.
+- Checked 2026-12-30: `services.search` answers for all eight types from
+  `podman exec -u abc yamtrack python manage.py shell`.
+
 **Backup:** `/var/lib/yamtrack` is in [13](13-restic-321-service.md)'s
 `statePaths`. The history exists nowhere else, so until 13's restore drill
 has passed: after a big backfill session, download Yamtrack's CSV export
@@ -86,8 +101,9 @@ is off, upstream calls it "still in development").
 
 **Blocked by:** 06. Nothing on the NAS is involved.
 
-**Status:** running since 2026-12-29, with Walter's account. Left: the backup
-check and the backfill, which is for another session.
+**Status:** running since 2026-12-29, with Walter's account. Templates handed
+over 2026-12-30, in the Drive backup since the same day. Left: the backfill
+itself once Walter has filled a list (one type per session).
 
 - [x] Deployed 2026-12-29; `http://home-server:8000` shows the login page
 - [x] Account created (Walter, 2026-12-29)
@@ -95,8 +111,11 @@ check and the backfill, which is for another session.
       `systemctl restart podman-yamtrack` (2026-12-29: two test series with
       five seasons, same counts before and after)
 - [x] Homepage lists the tile (2026-12-29, from its API; not looked at in a browser)
-- [ ] The first backup after the deploy contains `/var/lib/yamtrack`
-- [ ] Backfill templates handed over
+- [x] The first backup after the deploy contains `/var/lib/yamtrack`
+      (2026-12-30: Drive snapshot `4d720861` lists `db.sqlite3`, 880 KB, with
+      its `-shm` and `-wal`; listed, not restored)
+- [x] Backfill templates handed over (2026-12-30: eight workbooks in
+      `~/Documents/yamtrack-backfill/` on main-pc, one per type, empty)
 - [ ] Backfilled: films, series, anime, manga, games, books, comics, board games
 
 ## Decisions (Walter, 2026-12-29)

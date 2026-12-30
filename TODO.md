@@ -116,9 +116,10 @@ film (Obsession 2026) went request → download → import → Jellyfin.
   OpenCloud over the `files` share) added 2026-10-07, also not grilled.
 - **22, Yamtrack** (the log and backlog of what was watched, read and played):
   grilled, built and deployed 2026-12-29 (`modules/server/yamtrack.nix`),
-  `http://home-server:8000`, account made. Left: confirm `/var/lib/yamtrack`
-  in the first backup after the deploy, and the backfill from Walter's Excel
-  lists, one media type per session (another time). Steps and rules in
+  `http://home-server:8000`, account made, `/var/lib/yamtrack` in the Drive
+  backup since 2026-12-30. Left: the backfill from Walter's Excel
+  lists, one media type per session (templates handed over 2026-12-30, in
+  `~/Documents/yamtrack-backfill/`; next: Walter fills one). Steps and rules in
   [ticket 22](nas/build/issues/22-yamtrack.md).
 - **Gotchas learned.** SABnzbd's in-app Restart does not survive in a container:
   `systemctl restart podman-sabnzbd`. A release with a foreign title (e.g.
@@ -161,7 +162,7 @@ Black Friday is the time to look at an NZBGeek lifetime deal and a block account
 on a second backbone (not Omicron) for missing articles — see nas/build 04.
 Black Friday 2026 (11-27) is the last one before NZBGeek runs out.
 
-### Backups: the Drive leg is uploading, the USB leg has no disk (2026-12-28)
+### Backups: the Drive leg has its first snapshots, the USB leg has no disk (2026-12-30)
 
 Detail and both step lists: [ticket 13](nas/build/issues/13-restic-321-service.md).
 
@@ -171,15 +172,24 @@ Detail and both step lists: [ticket 13](nas/build/issues/13-restic-321-service.m
   Walter: the SanDisk 1 TB SSD, once its USB adapter arrives; disk A stays an
   evacuation copy.
 - **Online (Drive leg):** decided 2026-12-28: `u8509188731@gmail.com`, restic
-  repo through rclone. Deployed, repo created, **first upload started
-  2026-12-28** (~410 GB, about a day and a half). The repo password is in
-  Google Password Manager and on paper. Left: confirm the first
-  snapshot, then the check and the restore drill (ticket 13, "Drive leg").
+  repo through rclone. Deployed, repo created, **first upload finished
+  2026-12-30 00:53** (467 GiB in 32 hours); the 04:30 run the same night made
+  the second snapshot (510 GiB; the 34 GiB new are `files`, Suwayomi and
+  Yamtrack, which the first run did not cover yet). The repo password is in
+  Google Password Manager and on paper. Left: the check and the restore
+  drill (ticket 13, "Drive leg").
 - **Alerting (14):** deployed 2026-12-28 (`modules/server/alerting.nix`). A
   failed backup unit sends a Telegram message through the brain-inbox bot; a
   missing success, or a silent server, raises an email from healthchecks.io.
   Left: the checks' schedules, the dead-man proof and the NAS's own
   notifications, in [ticket 14](nas/build/issues/14-alerting.md).
+
+- [ ] **Reminder (Walter, 2026-12-30):** run the Drive check,
+  `systemctl start restic-gdrive-check` on home-server, and read its log
+  (`journalctl -u restic-gdrive-check`). Its timer fires by itself for the
+  first time on 2027-01-02 06:00; either way, look at the result.
+- [ ] Then the offsite drill: restore from Drive on main-pc (ticket 13,
+  "Drive leg", step 2)
 
 ### The offsite copy: history
 
