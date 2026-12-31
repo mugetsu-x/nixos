@@ -7,7 +7,10 @@
 
   xdg.portal = {
     enable = true;
-    xdgOpenUsePortal = true;
+    # Off on purpose. Through the portal, xdg-open ignores mimeapps.list for
+    # files: it shows an app chooser until the same entry was picked three times
+    # in a row, and starts over when another one is picked (yazi opens this way).
+    xdgOpenUsePortal = false;
     extraPortals = [
       # Not pkgs.xdg-desktop-portal-hyprland: programs.hyprland builds its portal
       # against the (patched) Hyprland package, and a second, stock copy collides
